@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { hashPassword } from './shared.js';
 import { assertSchema, createPool, DatabaseConfigError, getBookId, inTransaction, schemaVersion } from './pg-connection.js';
 
-const migrations = ['001_initial.sql', '002_recipe_photos.sql'];
+const migrations = ['001_initial.sql', '002_recipe_photos.sql', '003_login_limits.sql'];
 
 async function migrate(pool) {
   if (migrations.length !== schemaVersion) throw new DatabaseConfigError('The migration list does not match the expected schema version.');
@@ -28,14 +28,18 @@ async function migrate(pool) {
   });
 }
 
+function requestedPasswordHash(env) {
+  const password = env.FAMILY_PASSWORD ?? '';
+  if (password.length < 16 || password.length > 128) {
+    throw new DatabaseConfigError('FAMILY_PASSWORD must contain 16 to 128 characters.');
+  }
+  return hashPassword(password);
+}
+
 async function initializeBook(pool, env) {
   const bookId = getBookId(env);
-  const password = env.FAMILY_PASSWORD ?? '';
-  if (password.length < 8 || password.length > 128) {
-    throw new DatabaseConfigError('FAMILY_PASSWORD must contain 8 to 128 characters for init-book.');
-  }
+  const passwordHash = requestedPasswordHash(env);
   const seeds = JSON.parse(await readFile(new URL('../recipes.seed.json', import.meta.url), 'utf8'));
-  const passwordHash = hashPassword(password);
 
   return inTransaction(pool, 'BEGIN', async client => {
     await assertSchema(client);
@@ -51,10 +55,23 @@ async function initializeBook(pool, env) {
   });
 }
 
+async function rotatePassword(pool, env) {
+  const bookId = getBookId(env);
+  const passwordHash = requestedPasswordHash(env);
+  await inTransaction(pool, 'BEGIN ISOLATION LEVEL READ COMMITTED', async client => {
+    await assertSchema(client);
+    await client.query('SELECT 1 FROM kroshka.books WHERE id=$1 FOR UPDATE', [bookId]);
+    const result = await client.query("UPDATE kroshka.book_settings SET value=$2 WHERE book_id=$1 AND key='password'", [bookId,passwordHash]);
+    if (result.rowCount !== 1) throw new DatabaseConfigError('The book must be initialized before rotating its password.');
+    await client.query('DELETE FROM kroshka.sessions WHERE book_id=$1', [bookId]);
+    await client.query('DELETE FROM kroshka.login_limits WHERE book_id=$1', [bookId]);
+  });
+}
+
 async function main() {
   const [command = 'migrate', ...args] = process.argv.slice(2);
-  if (!['migrate', 'init-book'].includes(command) || args.length) {
-    throw new DatabaseConfigError('Usage: node db/migrate.js [migrate|init-book]');
+  if (!['migrate', 'init-book', 'rotate-password'].includes(command) || args.length) {
+    throw new DatabaseConfigError('Usage: node db/migrate.js [migrate|init-book|rotate-password]');
   }
   const pool = await createPool(process.env, 'MIGRATION_DATABASE_URL');
   try {
@@ -64,6 +81,9 @@ async function main() {
     }
     if (command === 'init-book') {
       console.log(await initializeBook(pool, process.env) ? 'Book initialized.' : 'Book already exists.');
+    } else if (command === 'rotate-password') {
+      await rotatePassword(pool, process.env);
+      console.log('Password changed and pending login budget and sessions cleared.');
     } else {
       console.log(`PostgreSQL schema v${schemaVersion}: ${await migrate(pool)} migration(s) applied.`);
     }

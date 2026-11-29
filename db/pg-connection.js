@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { checkServerIdentity } from 'node:tls';
 import pg from 'pg';
 
-export const schemaVersion = 2;
+export const schemaVersion = 3;
 
 export class DatabaseConfigError extends Error {}
 
@@ -52,8 +52,12 @@ export async function createPool(env, urlKey = 'DATABASE_URL') {
   const pool = new pg.Pool({
     host, port, user, password, database, ssl, max: 4,
     connectionTimeoutMillis: 2000, idleTimeoutMillis: 10000,
-    statement_timeout: 5000, lock_timeout: 4000,
-    idle_in_transaction_session_timeout: 6000, query_timeout: 7000
+    query_timeout: 7000,
+    onConnect: client => client.query(`
+      SET statement_timeout = '5s';
+      SET lock_timeout = '4s';
+      SET idle_in_transaction_session_timeout = '6s';
+    `)
   });
   pool.on('error', () => console.error('PostgreSQL connection dropped while idle.'));
   return pool;

@@ -162,12 +162,12 @@ export function createSupabaseStorage(env) {
 
 export function createPhotoService(repository, storage, bookId) {
   return {
-    async upload(id, bytes, mime) {
+    async upload(id, bytes, mime, sessionHash) {
       const metadata = await validatePhoto(bytes, mime);
-      const stored = await repository.reservePhoto({id, objectKey: bookId + '/' + id, ...metadata});
+      const stored = await repository.reservePhoto({id, objectKey: bookId + '/' + id, ...metadata},sessionHash);
       if (stored.state !== 'ready') {
         await storage.put(stored, bytes);
-        await repository.markPhotoReady(id);
+        await repository.markPhotoReady(id,sessionHash);
       } else {
         await storage.read(stored);
       }
@@ -178,8 +178,8 @@ export function createPhotoService(repository, storage, bookId) {
       if (!photo) throw photoError(404, 'Фотография не найдена.');
       return {mime: photo.mime, bytes: await storage.read(photo,signal)};
     },
-    async remove(id) {
-      const photo = await repository.claimPhotoDeletion(id);
+    async remove(id, sessionHash) {
+      const photo = await repository.claimPhotoDeletion(id,sessionHash);
       if (!photo) return;
       await storage.remove(photo);
       await repository.finishPhotoDeletion(id);
