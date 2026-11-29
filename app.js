@@ -29,6 +29,17 @@ let syncingGeneration;
 let libraryRenderPending = false;
 let libraryFocusTarget = null;
 let viewedRecipe = null;
+let draftUpload = null;
+let photoRequests = new AbortController();
+const photoMime = new Set(['image/jpeg','image/png','image/webp']);
+const maxBackupBytes = 64 * 1024 * 1024;
+const maxInlinePhotoLength = 3 * 1024 * 1024;
+const photoReference = /^photo:([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
+const inlinePhoto = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=\s]+$/;
+function photoPath(image) {
+  const match = typeof image === 'string' && photoReference.exec(image);
+  return match ? '/api/photos/' + match[1] : '';
+}
 function cardFocusTarget(element) {
   const button = element?.closest('[data-open], [data-favorite], [data-promote-trial], [data-delete-trial]');
   if (!button?.closest('#recipe-grid')) return null;
@@ -63,9 +74,11 @@ function updateRecipeSyncNotice() {
   });
 }
 async function api(url,options={}) {
+  const generation = libraryGeneration;
   let response;
   try { response = await fetch(url,{...options,headers:{'Content-Type':'application/json',...options.headers},cache:'no-store'}); }
   catch { throw new Error('Не удаётся связаться с Mac. Проверьте Wi-Fi и убедитесь, что Mac включён и не спит.'); }
+  if (response.status === 401 && url !== '/api/login' && url !== '/api/setup') endSession(generation);
   let result;
   try { result = await response.json(); } catch { throw new Error('Не удалось открыть книгу. Откройте её через приложение «Крошка», а не файл index.html.'); }
   if (!response.ok) { const error = new Error(result.error || 'Не удалось сохранить изменения.'); error.status=response.status; throw error; }
@@ -91,18 +104,78 @@ async function connect() {
     if (generation !== libraryGeneration) return;
     authState = session;
     $('#retry-connection').hidden=true;
-    if (!authState.authenticated) { showAuth(); return; }
+    if (!authState.authenticated) { endSession(generation); return; }
     const art = await api('/api/catalog/art');
     if (generation !== libraryGeneration) return;
     catalogArt = art.images;
     await refreshLibrary(true, generation);
     if (generation !== libraryGeneration) return;
     $('#auth-screen').hidden=true; $('#app-shell').hidden=false;
-    await findLegacyRecipes();
+    await findLegacyRecipes(generation);
   } catch(error) {
     if (generation !== libraryGeneration) return;
     $('#auth-screen').hidden=false; $('#app-shell').hidden=true; $('#auth-description').textContent=error.message; $('#retry-connection').hidden=false;
   }
+}
+function endSession(generation) {
+  if (generation !== libraryGeneration) return;
+  libraryGeneration++;
+  catalogRequest++;
+  imageRevision++;
+  photoRequests.abort();
+  photoRequests = new AbortController();
+  if (exportUrl) URL.revokeObjectURL(exportUrl);
+  exportUrl = undefined;
+  authState = {...authState,authenticated:false};
+  $('#app-shell').hidden = true;
+  clearTimeout(catalogSearchTimer);
+  clearTimeout(resultsTimer);
+  clearTimeout(toastTimer);
+  recipes = [];
+  legacyRecipes = [];
+  catalogArt = {};
+  catalogSeen = [];
+  state.collection = 'all';
+  state.quick = 'all';
+  state.query = '';
+  currentCatalogRecipe = null;
+  viewedRecipe = null;
+  editingId = null;
+  editingSnapshot = null;
+  draftImage = '';
+  draftUpload = null;
+  formDirty = false;
+  libraryRenderPending = false;
+  libraryFocusTarget = null;
+  revision = 0;
+  lastSaveError = '';
+  resultsSignature = '';
+  writeQueue = Promise.resolve();
+  $$('dialog[open]').forEach(dialog => dialog.close());
+  $('#recipe-form').reset();
+  $('#auth-form').reset();
+  clearFieldErrors();
+  for (const id of ['recipe-grid','recipe-detail','ingredient-rows','step-rows','catalog-content','catalog-summary','connection-links','recipe-sync-message','search-results-status','form-error','photo-error','auth-error','announcements','toast']) {
+    document.getElementById(id).textContent = '';
+  }
+  for (const id of ['family-password','confirm-password','search','catalog-search','import-file','image-upload']) {
+    document.getElementById(id).value = '';
+  }
+  for (const id of ['all-count','favorite-count','trial-count','result-count','filter-count']) {
+    document.getElementById(id).textContent = '0';
+  }
+  $$('.filters select').forEach(field => { field.value = ''; });
+  $$('[data-announcement]').forEach(region => { region.textContent = ''; });
+  $('#toast').classList.remove('visible');
+  $('#recipe-sync-notice').hidden = true;
+  $('#legacy-banner').hidden = true;
+  $('#save-copy').hidden = true;
+  $('#export-data').disabled = false;
+  $('#logout').disabled = false;
+  $('[type=submit]',$('#recipe-form')).disabled = false;
+  updateImagePreview();
+  showAuth();
+  $('#family-password').focus();
 }
 function showAuth() {
   $('#app-shell').hidden=true; $('#auth-screen').hidden=false;
@@ -118,7 +191,7 @@ function showAuth() {
   if (setup&&!authState.canSetup) $('#auth-description').textContent='Сначала откройте приложение «Крошка» на домашнем Mac и задайте семейный пароль. После этого вход будет доступен на телефоне.';
 }
 function legacyFingerprint(recipe){const text=JSON.stringify(recipe);let hash=2166136261;for(let i=0;i<text.length;i++){hash^=text.charCodeAt(i);hash=Math.imul(hash,16777619);}return `${recipe.id}:${hash>>>0}`;}
-async function findLegacyRecipes() {
+async function findLegacyRecipes(generation=libraryGeneration) {
   try {
     const legacy=await new Promise(resolve=>{
       const request=indexedDB.open(storageKey);
@@ -126,6 +199,7 @@ async function findLegacyRecipes() {
       request.onerror=()=>resolve(null);
       request.onsuccess=()=>{const db=request.result;if(!db.objectStoreNames.contains('library')){db.close();resolve(null);return;}const read=db.transaction('library').objectStore('library').get('recipes');read.onsuccess=()=>{resolve(read.result);db.close();};read.onerror=()=>{db.close();resolve(null);};};
     });
+    if (generation !== libraryGeneration) return;
     let local=legacy;
     if (!local) { try { const text=localStorage.getItem(storageKey); local=text?JSON.parse(text):null; } catch {} }
     let migrated=[];try{migrated=JSON.parse(localStorage.getItem('kroshka-migrated-v2')||'[]');if(!Array.isArray(migrated))migrated=[];}catch{}
@@ -166,7 +240,6 @@ function persist(update) {
       if (generation !== libraryGeneration) return false;
       lastSaveError=error.message;
       if (error.status===409) await refreshLibrary(true, generation);
-      else if (error.status===401) await connect();
       if (generation !== libraryGeneration) return false;
       $('#connection-status').textContent='Изменения не сохранены';if (!$('#editor-dialog').open) toast(lastSaveError);return false;
     }
@@ -182,7 +255,7 @@ function matchesQuery(recipe, query) {
 }
 function format(value) { return value === null || value === undefined || value === '' ? '—' : Number(value).toLocaleString('ru-RU',{maximumFractionDigits:1}); }
 const sampleCrops = {hero:[0,0,418,389],soup:[418,0,418,389],toast:[836,0,418,389],bowl:[0,389,418,390],oats:[418,389,418,390],salad:[836,389,418,390],salmon:[0,779,418,475],cutlets:[418,779,418,475],curd:[836,779,418,475]};
-function safeImage(source) { return typeof source === 'string' && (source.startsWith('art:')&&Object.hasOwn(catalogArt,source.slice(4)) || Object.hasOwn(sampleCrops,source.replace('sample:','')) && source.startsWith('sample:') || /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=\s]+$/.test(source)) ? source : ''; }
+function safeImage(source) { return typeof source === 'string' && (source.startsWith('art:')&&Object.hasOwn(catalogArt,source.slice(4)) || Object.hasOwn(sampleCrops,source.replace('sample:','')) && source.startsWith('sample:') || inlinePhoto.test(source) || photoReference.test(source)) ? source : ''; }
 function photo(source, title, loading = 'lazy', recipeKind='dish') {
   const image = safeImage(source);
   if(image.startsWith('art:')){
@@ -190,7 +263,7 @@ function photo(source, title, loading = 'lazy', recipeKind='dish') {
     return `<svg class="food-photo generated-food-photo" style="--art-ratio:${art.width}/${art.height}" viewBox="${art.x} ${art.y} ${art.width} ${art.height}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Сгенерированная иллюстрация: ${escapeHTML(title)}"><image href="assets/catalog-sheets/${escapeHTML(art.sheet)}.webp" width="${art.fullWidth}" height="${art.fullHeight}"/></svg>`;
   }
   if (image.startsWith('sample:')) return `<svg class="food-photo" viewBox="${sampleCrops[image.slice(7)].join(' ')}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Иллюстрация: ${escapeHTML(title)}"><image href="assets/food-grid.png" width="1254" height="1254"/></svg>`;
-  return image ? `<img src="${escapeHTML(image)}" alt="${escapeHTML(title)}" loading="${loading}">` : `<div class="image-placeholder">${icon(recipeKind==='dish'?'bowl':'drink')}</div>`;
+  return image ? `<img src="${escapeHTML(photoPath(image) || image)}" alt="${escapeHTML(title)}" loading="${loading}">` : `<div class="image-placeholder">${icon(recipeKind==='dish'?'bowl':'drink')}</div>`;
 }
 function macroClass(macro) { return ({'Белковое':'protein','Углеводное':'carbs','Жирное':'fat'})[macro] || ''; }
 function favoriteButton(recipe) { return `<button class="favorite-button ${recipe.favorite ? 'is-favorite' : ''}" data-favorite="${escapeHTML(recipe.id)}" aria-label="${recipe.favorite ? 'Убрать из избранного' : 'В избранное'}: ${escapeHTML(recipe.title)}" aria-pressed="${!!recipe.favorite}">${icon('heart')}</button>`; }
@@ -413,7 +486,7 @@ function openEditor(id=null) {
   $$('input[name=equipment]').forEach(input=>input.checked=!!recipe&&recipeEquipment(recipe).includes(input.value));
   $('#recipe-form').elements.isPreparation.checked=!!recipe?.isPreparation;
   $('#nutrition-details').open=!!recipe&&['calories','protein','fat','carbs'].some(key=>recipe[key]!==null&&recipe[key]!==undefined);
-  draftImage=recipe?.image||'';updateImagePreview();formDirty=false;
+  draftImage=recipe?.image||'';draftUpload=null;updateImagePreview();formDirty=false;
   $('#recipe-dialog').close();$('#editor-dialog').showModal();$('#editor-dialog').scrollTop=0;
 }
 $('#add-recipe').addEventListener('click',() => openEditor());
@@ -507,16 +580,51 @@ $('#recipe-form').addEventListener('submit',async event => {
   for (const key of ['time','servings']) recipe[key] = Number(form.elements[key].value);
   for (const key of ['meal','size','macro','meat']) recipe[key] = form.elements[key].value;
   for (const key of ['calories','protein','fat','carbs']) recipe[key] = form.elements[key].value === '' ? null : Number(form.elements[key].value);
+  const generation = libraryGeneration;
+  const imageAttempt = imageRevision;
+  const editorIsCurrent = () => generation === libraryGeneration && imageAttempt === imageRevision && $('#editor-dialog').open;
+  const saveButton = $('[type=submit]',form);
+  saveButton.disabled = true;
+  const upload = authState.photosEnabled && draftUpload;
+  if (upload) {
+    try {
+      if (!upload.reference) {
+        const blob = await (await fetch(recipe.image)).blob();
+        if (!editorIsCurrent()) {
+          if (generation === libraryGeneration) saveButton.disabled = false;
+          return;
+        }
+        const result = await api('/api/photos/' + upload.id, {
+          method: 'PUT', headers: {'Content-Type': blob.type}, body: blob, signal: photoRequests.signal, redirect: 'error'
+        });
+        if (result.image !== 'photo:' + upload.id) throw new Error('Не удалось подтвердить загрузку фотографии.');
+        upload.reference = result.image;
+      }
+      recipe.image = upload.reference;
+      if (!editorIsCurrent()) { saveButton.disabled = false;return; }
+    } catch(error) {
+      if (editorIsCurrent()) $('#form-error').textContent = error.message;
+      if (generation === libraryGeneration) saveButton.disabled = false;
+      return;
+    }
+  }
   let editConflict = false;
   const update = current => {
+    if (upload && !editorIsCurrent()) return null;
     if (!existing) return [recipe,...current];
     // An intervening refresh can advance the revision while this save waits in the queue.
     editConflict = JSON.stringify(current.find(r => r.id === recipe.id)) !== snapshot;
     if (editConflict) return null;
     return current.map(r => r.id === recipe.id ? recipe : r);
   };
-  const saveButton = $('[type=submit]',form); saveButton.disabled = true;
-  if (await persist(update)) { formDirty=false;$('#editor-dialog').close(); state.collection = recipe.shelf==='trial'?'trial':'all'; state.query = ''; $('#search').value = ''; resetFilters(); state.sort = 'newest'; $('#sort').value = 'newest'; render(); toast(existing ? 'Изменения сохранены' : 'Рецепт добавлен в вашу книгу'); }
+  const saved = await persist(update);
+  if (generation !== libraryGeneration) return;
+  if (upload && !editorIsCurrent()) {
+    saveButton.disabled = false;
+    if (saved) render();
+    return;
+  }
+  if (saved) { formDirty=false;$('#editor-dialog').close(); state.collection = recipe.shelf==='trial'?'trial':'all'; state.query = ''; $('#search').value = ''; resetFilters(); state.sort = 'newest'; $('#sort').value = 'newest'; render(); toast(existing ? 'Изменения сохранены' : 'Рецепт добавлен в вашу книгу'); }
   else if (editConflict) showConflict();
   else $('#form-error').textContent = lastSaveError||'Рецепт не сохранён. Проверьте соединение с Mac и попробуйте ещё раз.';
   saveButton.disabled = false;
@@ -525,7 +633,7 @@ $('#choose-image').addEventListener('click',() => $('#image-upload').click());
 $('#image-upload').addEventListener('change',async event => {
   const file = event.target.files[0]; if (!file) return;
   $('#photo-error').textContent = '';
-  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 15 * 1024 * 1024) { $('#photo-error').textContent = 'Выберите JPG, PNG или WebP размером до 15 МБ'; event.target.value = ''; return; }
+  if (!photoMime.has(file.type) || file.size > 15 * 1024 * 1024) { $('#photo-error').textContent = 'Выберите JPG, PNG или WebP размером до 15 МБ'; event.target.value = ''; return; }
   const revision = ++imageRevision;
   try {
     const bitmap = await createImageBitmap(file);
@@ -533,14 +641,62 @@ $('#image-upload').addEventListener('change',async event => {
     const canvas = document.createElement('canvas'); canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
     canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height); bitmap.close();
     if (revision !== imageRevision || !$('#editor-dialog').open) return;
-    draftImage = canvas.toDataURL('image/jpeg',.8);formDirty=true;updateImagePreview();announce('Фотография добавлена');
+    draftImage = canvas.toDataURL('image/jpeg',.8);
+    draftUpload = authState.photosEnabled ? {id: crypto.randomUUID()} : null;
+    formDirty=true;updateImagePreview();announce('Фотография добавлена');
   } catch { if (revision === imageRevision && $('#editor-dialog').open) $('#photo-error').textContent = 'Не удалось открыть изображение'; }
-  finally { event.target.value = ''; }
+  finally { if (event.target.files[0] === file) event.target.value = ''; }
 });
-$('#remove-image').addEventListener('click',() => { imageRevision++;formDirty=true;draftImage = ''; $('#image-upload').value = ''; updateImagePreview();$('#photo-error').textContent='';$('#choose-image').focus();announce('Фотография удалена'); });
-$('#export-data').addEventListener('click',() => {
-  const blob = new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),recipes},null,2)],{type:'application/json'});
-  const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'kroshka-recipes.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url),1000); toast('Книга рецептов скачана');
+$('#remove-image').addEventListener('click',() => { imageRevision++;formDirty=true;draftImage = '';draftUpload = null; $('#image-upload').value = ''; updateImagePreview();$('#photo-error').textContent='';$('#choose-image').focus();announce('Фотография удалена'); });
+async function downloadPhoto(image, generation) {
+  if (generation !== libraryGeneration) throw new Error('Сеанс завершён.');
+  const response = await fetch(photoPath(image),{cache:'no-store',signal:photoRequests.signal,redirect:'error'});
+  if (response.status === 401) endSession(generation);
+  const mime = response.headers.get('content-type');
+  if (!response.ok || !photoMime.has(mime)) throw new Error('Не удалось получить фотографию.');
+  const blob = await response.blob();
+  const prefixLength = ('data:' + mime + ';base64,').length;
+  if (!blob.size || 4 * Math.ceil(blob.size / 3) + prefixLength > maxInlinePhotoLength) throw new Error('Фотография не помещается в прежний формат копии.');
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Не удалось прочитать фотографию.'));
+    reader.readAsDataURL(blob);
+  });
+}
+let exportUrl;
+$('#export-data').addEventListener('click',async () => {
+  const generation = libraryGeneration;
+  const button = $('#export-data');
+  button.disabled = true;
+  try {
+    const snapshot = recipes;
+    const header = JSON.stringify({version:1,exportedAt:new Date().toISOString()});
+    const parts = [header.slice(0,-1) + ',"recipes":['];
+    const encoder = new TextEncoder();
+    let size = encoder.encode(parts[0]).length + 2;
+    for (const recipe of snapshot) {
+      const portable = photoPath(recipe.image)
+        ? {...recipe,image:await downloadPhoto(recipe.image,generation)}
+        : recipe;
+      if (generation !== libraryGeneration) return;
+      const part = (parts.length === 1 ? '' : ',') + JSON.stringify(portable);
+      size += encoder.encode(part).length;
+      if (size > maxBackupBytes) throw new Error('Книга превышает 64 МБ. Полная копия не скачана.');
+      parts.push(part);
+    }
+    parts.push(']}');
+    if (exportUrl) URL.revokeObjectURL(exportUrl);
+    const url = URL.createObjectURL(new Blob(parts,{type:'application/json'}));
+    exportUrl = url;
+    const link = document.createElement('a'); link.href = url; link.download = 'kroshka-recipes.json'; link.click();
+    setTimeout(() => { URL.revokeObjectURL(url);if (exportUrl === url) exportUrl = undefined; },1000);
+    toast('Книга рецептов скачана');
+  } catch(error) {
+    if (generation === libraryGeneration) toast(error.message);
+  } finally {
+    if (generation === libraryGeneration) button.disabled = false;
+  }
 });
 $('#auth-form').addEventListener('submit',async event=>{
   event.preventDefault();$('#auth-error').textContent='';
@@ -554,13 +710,13 @@ $('#auth-form').addEventListener('submit',async event=>{
 $('#retry-connection').addEventListener('click',connect);
 $('#logout').addEventListener('click',async()=>{
   const generation = libraryGeneration;
+  const button = $('#logout');
+  button.disabled = true;
   try {
     await api('/api/logout',{method:'POST',body:'{}'});
-    if (generation !== libraryGeneration) return;
-    libraryGeneration++;
-    authState = {...authState,authenticated:false};
-    showAuth();
+    endSession(generation);
   } catch(error) { if (generation === libraryGeneration) toast(error.message); }
+  finally { if (generation === libraryGeneration) button.disabled = false; }
 });
 $('#recipe-form').addEventListener('input',()=>formDirty=true);
 $('#recipe-form').addEventListener('change',()=>formDirty=true);
@@ -571,18 +727,70 @@ $('#ingredient-rows').addEventListener('keydown',event=>{if(event.key==='Enter'&
 $$('[data-editor-section]').forEach(button=>button.addEventListener('click',()=>{document.getElementById(button.dataset.editorSection).scrollIntoView({behavior:'smooth',block:'start'});}));
 window.addEventListener('beforeunload',event=>{if(formDirty&&$('#editor-dialog').open){event.preventDefault();event.returnValue='';}});
 async function importRecipes(incoming,migration=false) {
-  if(!Array.isArray(incoming)||incoming.length>10000||incoming.some(r=>!r||typeof r.id!=='string'||typeof r.title!=='string'||!Array.isArray(r.ingredients)||typeof r.instructions!=='string')){toast('В файле нет подходящих рецептов. Выберите копию, скачанную из «Крошки».');return;}
+  if(!Array.isArray(incoming)||incoming.length>10000||incoming.some(r=>!r||typeof r.id!=='string'||typeof r.title!=='string'||!Array.isArray(r.ingredients)||typeof r.instructions!=='string'||photoPath(r.image))){toast('В файле нет подходящих рецептов. Выберите копию, скачанную из «Крошки».');return;}
   if(!confirm(`Добавить рецепты в семейную книгу (${incoming.length})? При совпадении изменённого рецепта будет создана копия.`))return;
+  const generation = libraryGeneration;
+  const matchingIds = new Set(incoming.filter(recipe => inlinePhoto.test(recipe.image)).map(recipe => recipe.id));
+  const compared = new Map();
+  const canonicalImage = image => image.replace(/\s/g,'').replace(/=+$/,'');
+  try {
+    for (const recipe of recipes) {
+      if (!matchingIds.has(recipe.id) || !photoPath(recipe.image) || compared.has(recipe.image)) continue;
+      compared.set(recipe.image, canonicalImage(await downloadPhoto(recipe.image,generation)));
+    }
+  } catch(error) {
+    if (generation === libraryGeneration) toast('Не удалось сверить фотографии. Рецепты не загружены.');
+    return false;
+  }
+  if (generation !== libraryGeneration) return false;
   let added=0;
-  const success=await persist(current=>{const result=[...current];for(const recipe of incoming){const match=result.find(r=>r.id===recipe.id);if(match&&JSON.stringify(match)===JSON.stringify(recipe))continue;const copy={...recipe};if(match){copy.id=`${Date.now()}-${Math.random().toString(36).slice(2)}`;copy.title=(copy.title+' (копия)').slice(0,100);copy.createdAt=Date.now();}result.push(copy);added++;}return result;});
-  if(success){if(migration){try{const previous=JSON.parse(localStorage.getItem('kroshka-migrated-v2')||'[]');localStorage.setItem('kroshka-migrated-v2',JSON.stringify([...new Set([...(Array.isArray(previous)?previous:[]),...incoming.map(legacyFingerprint)])]));}catch{}}render();await findLegacyRecipes();toast(`Добавлено рецептов: ${added}`);}return success;
+  const success=await persist(current=>{
+    const result=[...current];
+    for(const recipe of incoming){
+      const match=result.find(r=>r.id===recipe.id);
+      let comparable = match;
+      if (match && inlinePhoto.test(recipe.image)) {
+        if (photoPath(match.image)) {
+          if (!compared.has(match.image)) throw new Error('Книгу изменили на другом устройстве. Повторите загрузку рецептов.');
+          if (compared.get(match.image) === canonicalImage(recipe.image)) comparable = {...match,image:recipe.image};
+        } else if (inlinePhoto.test(match.image) && canonicalImage(match.image) === canonicalImage(recipe.image)) {
+          comparable = {...match,image:recipe.image};
+        }
+      }
+      if(comparable&&JSON.stringify(comparable)===JSON.stringify(recipe))continue;
+      const copy={...recipe};
+      if(match){copy.id=`${Date.now()}-${Math.random().toString(36).slice(2)}`;copy.title=(copy.title+' (копия)').slice(0,100);copy.createdAt=Date.now();}
+      result.push(copy);added++;
+    }
+    return result;
+  });
+  if(success && generation === libraryGeneration){
+    if(migration){try{const previous=JSON.parse(localStorage.getItem('kroshka-migrated-v2')||'[]');localStorage.setItem('kroshka-migrated-v2',JSON.stringify([...new Set([...(Array.isArray(previous)?previous:[]),...incoming.map(legacyFingerprint)])]));}catch{}}
+    render();
+    await findLegacyRecipes(generation);
+    if (generation === libraryGeneration) toast(`Добавлено рецептов: ${added}`);
+  }
+  return success;
 }
 $('#import-data').addEventListener('click',()=>$('#import-file').click());
-$('#import-file').addEventListener('change',async event=>{const file=event.target.files[0];if(!file)return;try{if(file.size>64*1024*1024)throw new Error('size');const parsed=JSON.parse(await file.text());await importRecipes(Array.isArray(parsed)?parsed:parsed.recipes);}catch{toast('Не удалось прочитать файл. Нужна JSON-копия книги рецептов до 64 МБ.');}finally{event.target.value='';}});
+$('#import-file').addEventListener('change',async event=>{
+  const generation = libraryGeneration;
+  const file=event.target.files[0];if(!file)return;
+  try{
+    if(file.size>maxBackupBytes)throw new Error('size');
+    const parsed=JSON.parse(await file.text());
+    if (generation === libraryGeneration) await importRecipes(Array.isArray(parsed)?parsed:parsed.recipes);
+  }catch{
+    if (generation === libraryGeneration) toast('Не удалось прочитать файл. Нужна JSON-копия книги рецептов до 64 МБ.');
+  }finally{
+    if (generation === libraryGeneration && event.target.files[0] === file) event.target.value='';
+  }
+});
 $('#migrate-recipes').addEventListener('click',()=>importRecipes(legacyRecipes,true));
 $('#open-connection').addEventListener('click',async()=>{
+  const generation = libraryGeneration;
   $('#connection-links').textContent='Ищем адрес домашнего Mac…';$('#connection-dialog').showModal();
-  try{const result=await api('/api/connection');const urls=result.urls.length?result.urls:[location.origin];$('#connection-links').innerHTML=urls.map(url=>`<div class="connection-address"><code>${escapeHTML(url)}</code><button class="button" data-copy-url="${escapeHTML(url)}">Скопировать</button></div>`).join('');}catch(error){$('#connection-links').textContent=error.message;}
+  try{const result=await api('/api/connection');if (generation !== libraryGeneration) return;const urls=result.urls.length?result.urls:[location.origin];$('#connection-links').innerHTML=urls.map(url=>`<div class="connection-address"><code>${escapeHTML(url)}</code><button class="button" data-copy-url="${escapeHTML(url)}">Скопировать</button></div>`).join('');}catch(error){if (generation === libraryGeneration) $('#connection-links').textContent=error.message;}
 });
 $('#connection-links').addEventListener('click',async event=>{const button=event.target.closest('[data-copy-url]');if(!button)return;try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(button.dataset.copyUrl);else{const field=document.createElement('textarea');field.value=button.dataset.copyUrl;$('#connection-dialog').append(field);field.select();if(!document.execCommand('copy'))throw new Error('copy');field.remove();}button.textContent='Скопировано';}catch{toast('Выделите адрес и скопируйте его вручную.');}});
 setInterval(async()=>{
@@ -594,6 +802,9 @@ setInterval(async()=>{
   finally {if (syncingGeneration === generation) syncingGeneration = undefined;}
 },5000);
 window.addEventListener('online',()=>{if (!$('#app-shell').hidden) refreshLibrary().catch(()=>{});});
+document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden && !$('#app-shell').hidden) refreshLibrary().catch(()=>{});
+});
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
 const svgCatMotion=document.documentElement.dataset.catMotion==='smil';
 if(!svgCatMotion)$$('.cat-mascot, .cat-mascot>g').forEach(group=>group.removeAttribute('filter'));

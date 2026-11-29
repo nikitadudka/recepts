@@ -12,6 +12,17 @@ const upsertRecipes = `
   WHERE stored.content::text <> excluded.content::text
 `;
 
+const photoReference = /^photo:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
+const photoColumns = 'id, object_key AS "objectKey", mime, byte_size AS "byteSize", sha256, state';
+
+function photoMetadata(row) {
+  return row ? { ...row, byteSize: Number(row.byteSize) } : null;
+}
+
+function photoError(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+
 export async function openPostgres(env) {
   const bookId = getBookId(env);
   const pool = await createPool(env);
@@ -47,10 +58,29 @@ export async function openPostgres(env) {
 
   async function persistRecipes(client, recipes) {
     if (!recipes.length) return;
+    const recipeIds = recipes.map(recipe => recipe.id);
+    const photoIds = recipes.map(recipe => {
+      if (!recipe.image?.startsWith('photo:')) return null;
+      const match = recipe.image.match(photoReference);
+      if (!match) throw photoError(400, 'Недействительная ссылка на фотографию.');
+      return match[1];
+    });
+    const referenced = [...new Set(photoIds.filter(Boolean))];
+    if (referenced.length) {
+      const result = await client.query(`
+        SELECT id FROM kroshka.photos WHERE book_id=$1 AND id=ANY($2::uuid[]) AND state='ready'
+      `, [bookId, referenced]);
+      if (result.rowCount !== referenced.length) throw photoError(400, 'Фотография недоступна для этой книги.');
+    }
     await client.query(upsertRecipes, [
-      bookId, recipes.map(recipe => recipe.id), recipes.map(recipe => JSON.stringify(recipe)),
+      bookId, recipeIds, recipes.map(recipe => JSON.stringify(recipe)),
       recipes.map(recipe => recipe.shelf ?? 'main'), recipes.map(recipe => recipe.catalogId ?? null)
     ]);
+    await client.query(`
+      UPDATE kroshka.recipes AS recipe SET photo_id=incoming.photo_id
+      FROM unnest($2::text[], $3::uuid[]) AS incoming(id, photo_id)
+      WHERE recipe.book_id=$1 AND recipe.id=incoming.id AND recipe.photo_id IS DISTINCT FROM incoming.photo_id
+    `, [bookId, recipeIds, photoIds]);
   }
 
   async function setRevision(client, revision) {
@@ -78,6 +108,11 @@ export async function openPostgres(env) {
 
   function writeLibrary(operation) {
     return transaction(async client => operation(client, await revisionFrom(client, true)), 'BEGIN ISOLATION LEVEL READ COMMITTED');
+  }
+
+  async function findPhoto(client, id) {
+    const { rows } = await client.query(`SELECT ${photoColumns} FROM kroshka.photos WHERE book_id=$1 AND id=$2`, [bookId, id]);
+    return photoMetadata(rows[0]);
   }
 
   return {
@@ -142,6 +177,53 @@ export async function openPostgres(env) {
         }
         return result;
       });
+    },
+    async reservePhoto({ id, objectKey, mime, byteSize, sha256 }) {
+      return writeLibrary(async client => {
+        await client.query(`
+          INSERT INTO kroshka.photos(book_id, id, object_key, mime, byte_size, sha256, state)
+          VALUES ($1, $2, $3, $4, $5, $6, 'staged') ON CONFLICT DO NOTHING
+        `, [bookId, id, objectKey, mime, byteSize, sha256]);
+        const photo = await findPhoto(client, id);
+        if (!photo || photo.objectKey !== objectKey || photo.mime !== mime ||
+            photo.byteSize !== byteSize || photo.sha256 !== sha256 || !['staged', 'ready'].includes(photo.state)) {
+          throw photoError(409, 'Этот идентификатор фотографии уже используется.');
+        }
+        return photo;
+      });
+    },
+    async markPhotoReady(id) {
+      return writeLibrary(async client => {
+        await client.query(`UPDATE kroshka.photos SET state='ready' WHERE book_id=$1 AND id=$2 AND state='staged'`, [bookId, id]);
+        const photo = await findPhoto(client, id);
+        if (photo?.state !== 'ready') throw photoError(409, 'Фотография больше недоступна.');
+        return photo;
+      });
+    },
+    async getLinkedPhoto(id) {
+      const { rows } = await query(`
+        SELECT ${photoColumns} FROM kroshka.photos AS photo
+        WHERE photo.book_id=$1 AND photo.id=$2 AND photo.state='ready'
+          AND EXISTS (SELECT 1 FROM kroshka.recipes WHERE book_id=photo.book_id AND photo_id=photo.id)
+      `, [bookId, id]);
+      return photoMetadata(rows[0]);
+    },
+    async claimPhotoDeletion(id) {
+      return writeLibrary(async client => {
+        const photo = await findPhoto(client, id);
+        if (!photo || photo.state === 'deleted') return null;
+        if (photo.state === 'deleting') return photo;
+        const linked = await client.query('SELECT 1 FROM kroshka.recipes WHERE book_id=$1 AND photo_id=$2 LIMIT 1', [bookId, id]);
+        if (photo.state !== 'ready' || linked.rowCount) {
+          throw photoError(409, 'Дождитесь завершения загрузки и удалите фото из всех рецептов.');
+        }
+        await client.query(`UPDATE kroshka.photos SET state='deleting' WHERE book_id=$1 AND id=$2`, [bookId, id]);
+        return { ...photo, state: 'deleting' };
+      });
+    },
+    async finishPhotoDeletion(id) {
+      // Reserve the old key permanently. A delayed competing delete must never target a new object.
+      await writeLibrary(client => client.query(`UPDATE kroshka.photos SET state='deleted' WHERE book_id=$1 AND id=$2 AND state='deleting'`, [bookId, id]));
     },
     async close() { await pool.end(); }
   };

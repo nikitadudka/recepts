@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
+import { finished } from 'node:stream/promises';
 import { hashPassword } from './db/shared.js';
 import {catalog,catalogById,catalogCounts,catalogArt,randomCatalogRecipe} from './catalog.js';
 
@@ -13,6 +14,15 @@ const mode = process.env.APP_MODE ?? 'local';
 if (!['local', 'cloud'].includes(mode)) throw new Error('APP_MODE must be local or cloud.');
 const cloud = mode === 'cloud';
 let repository;
+let photoService;
+let photoOrigin;
+let photoStorage;
+let activeUploads = 0;
+let activeDownloads = 0;
+const photoMode = process.env.PHOTO_STORAGE ?? 'inline';
+if (!['inline', 'supabase'].includes(photoMode) || (!cloud && photoMode === 'supabase')) {
+  throw new Error('PHOTO_STORAGE must be inline, or supabase in APP_MODE=cloud.');
+}
 
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8','.webmanifest':'application/manifest+json'};
 const publicFiles=new Set(['index.html','style.css','app.js','theme.js','halloween.css','catalog.css','assets/halloween-hero.png','manifest.webmanifest','sw.js','offline.html','assets/family-cat-cozy.png','assets/cat-tail-motion.svg','assets/cat-paw-motion.svg','assets/lora-Lora-Italic[wght].ttf','assets/lora-OFL.txt','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/food-grid.png','assets/golostext-GolosText[wght].ttf','assets/manrope-Manrope[wght].ttf','assets/golostext-OFL.txt','assets/manrope-OFL.txt']);
@@ -37,11 +47,13 @@ function jsonContentType(value='') {
   const [type,...parameters]=value.split(';').map(part=>part.trim().toLowerCase());
   return type==='application/json' && parameters.every(part=>!/^charset\s*(?:=|$)/.test(part) || /^charset\s*=\s*(?:utf-8|"utf-8")$/.test(part));
 }
-function body(req,max=64*1024*1024,allowEmpty=false) {
+function body(req,max=64*1024*1024,allowEmpty=false,raw=false) {
   return new Promise((resolve,reject)=>{
     let length=0,failed=false; const chunks=[];
+    const deadline = raw ? setTimeout(() => fail(408,'Загрузка фотографии прервана по таймауту.'), 15000) : undefined;
     const fail=(status,message)=>{
       if(failed)return;
+      clearTimeout(deadline);
       failed=true;chunks.length=0;
       const error=new Error(message);error.status=status;reject(error);
     };
@@ -54,7 +66,9 @@ function body(req,max=64*1024*1024,allowEmpty=false) {
       chunks.push(chunk);
     });
     req.on('end',()=>{
+      clearTimeout(deadline);
       if(failed)return;
+      if(raw)return resolve(Buffer.concat(chunks,length));
       if(!length && allowEmpty)return resolve({});
       let input;
       try { input=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks))); }
@@ -66,7 +80,8 @@ function body(req,max=64*1024*1024,allowEmpty=false) {
     req.on('aborted',()=>fail(400,'Запрос прерван. Данные не изменены.'));
   });
 }
-function validRecipe(r) {
+const photoReference = /^photo:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+function validRecipe(r, allowStoredPhoto = false) {
   if (!r || typeof r!=='object' || typeof r.id!=='string' || !/^[\w-]{1,100}$/.test(r.id) || typeof r.title!=='string' || !r.title.trim() || r.title.length>100 || typeof r.instructions!=='string' || !r.instructions.trim() || r.instructions.length>15000) return false;
   if (r.cookingMethods!==undefined && (!Array.isArray(r.cookingMethods) || r.cookingMethods.length>12 || r.cookingMethods.some(method=>!['Варить', 'Жарить', 'Запекать', 'Тушить', 'Готовить на пару', 'В аэрогриле', 'Без нагрева', 'Сковородка', 'Духовка', 'Аэрогриль', 'На пару', 'Кастрюля (варка)'].includes(method)) || new Set(r.cookingMethods).size!==r.cookingMethods.length)) return false;
   if (r.equipment!==undefined && (!Array.isArray(r.equipment)||r.equipment.length>6||r.equipment.some(item=>!['Блендер', 'Венчик', 'Миксер', 'Тёрка', 'Сито', 'Кухонные весы'].includes(item))||new Set(r.equipment).size!==r.equipment.length)) return false;
@@ -81,10 +96,23 @@ function validRecipe(r) {
   if (!['Завтрак','Обед','Ужин','Перекус','Напиток'].includes(r.meal) || !['Лёгкое','Полноценное'].includes(r.size) || !['Белковое','Углеводное','Жирное','Не указан'].includes(r.macro) || !['Без мяса','С мясом'].includes(r.meat)) return false;
   if (!Array.isArray(r.ingredients) || !r.ingredients.length || r.ingredients.length>100 || r.ingredients.some(i=>!i || typeof i.name!=='string' || !i.name.trim() || i.name.length>100 || !['г','мл','шт','ч. л.','ст. л.','стакан','зубчик','пучок','щепотка','головка','банка','пакетик','упаковка','пачка','горсть','веточка','ломтик','стебель','капля','по вкусу'].includes(i.unit) || (i.unit!=='по вкусу' && (!Number.isFinite(Number(i.amount)) || Number(i.amount)<=0 || Number(i.amount)>100000)))) return false;
   for (const key of ['protein','fat','carbs','calories']) if (r[key]!==null && (typeof r[key]!=='number' || !Number.isFinite(r[key]) || r[key]<0 || r[key]>(key==='calories'?1000:100))) return false;
-  if (typeof r.image!=='string' || r.image.length>3*1024*1024 || (r.image!=='' && !(r.image.startsWith('art:')&&Object.hasOwn(catalogArt,r.image.slice(4))) && !(r.image.startsWith('sample:') && sampleNames.has(r.image.slice(7))) && !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/.test(r.image))) return false;
+  if (typeof r.image!=='string' || r.image.length>3*1024*1024 || (r.image!=='' && !(r.image.startsWith('art:')&&Object.hasOwn(catalogArt,r.image.slice(4))) && !(r.image.startsWith('sample:') && sampleNames.has(r.image.slice(7))) && !(allowStoredPhoto && photoReference.test(r.image)) && !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/.test(r.image))) return false;
   return true;
 }
-if (!catalog.every(validRecipe)) throw new Error('Invalid built-in catalog recipe: '+catalog.find(r=>!validRecipe(r))?.id);
+if (!catalog.every(recipe=>validRecipe(recipe))) throw new Error('Invalid built-in catalog recipe: '+catalog.find(r=>!validRecipe(r))?.id);
+if (photoMode === 'supabase') {
+  photoStorage = await import('./storage/photo-storage.js');
+  if (process.env.PUBLIC_URL || process.env.SUPABASE_STORAGE_ALLOW_HTTP_LOOPBACK !== '1' ||
+      !/^http:\/\/(?:127\.0\.0\.1|\[::1\])(?:[:/]|$)/.test(process.env.SUPABASE_URL ?? '')) {
+    try {
+      const url = new URL(process.env.PUBLIC_URL);
+      if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error();
+      photoOrigin = url.origin;
+    } catch {
+      throw new Error('PUBLIC_URL must be the HTTPS origin when using Supabase photo storage.');
+    }
+  }
+}
 if (cloud) {
   const { openPostgres } = await import('./db/postgres.js');
   const { DatabaseConfigError } = await import('./db/pg-connection.js');
@@ -95,6 +123,14 @@ if (cloud) {
       'PostgreSQL startup failed. Check connectivity, TLS and migration status.');
     process.exit(1);
   }
+  if (photoStorage) {
+    try {
+      photoService = photoStorage.createPhotoService(repository, photoStorage.createSupabaseStorage(process.env), process.env.BOOK_ID.toLowerCase());
+    } catch (error) {
+      await repository.close();
+      throw error;
+    }
+  }
 } else {
   const { openSqlite } = await import('./db/sqlite.js');
   repository = await openSqlite({
@@ -103,11 +139,68 @@ if (cloud) {
   });
 }
 
+async function handlePhoto(req, res, id) {
+  const hash = sessionHash(req);
+  if (!hash || !await repository.findSession(hash, Date.now())) return json(res,401,{error:'Войдите в семейную книгу.'});
+  if (!photoService) return json(res,503,{error:'Хранилище фотографий недоступно.'});
+  if (!photoStorage.photoIdPattern.test(id)) return json(res,404,{error:'Фотография не найдена.'});
+  if (req.method === 'GET') {
+    if (activeDownloads >= 12) return json(res,429,{error:'Слишком много запросов фотографий. Попробуйте ещё раз.'});
+    activeDownloads++;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    res.once('close',abort);
+    try {
+      const {mime,bytes} = await photoService.download(id,controller.signal);
+      if (res.destroyed) return;
+      if (!await repository.findSession(hash,Date.now())) return json(res,401,{error:'Войдите в семейную книгу.'});
+      res.writeHead(200,{'Content-Type':mime, 'Content-Length':bytes.length, 'Cache-Control':'private, no-store',
+        'Cross-Origin-Resource-Policy':'same-origin'});
+      const deadline = setTimeout(() => res.destroy(),15000);
+      try {
+        const sent = finished(res,{cleanup:true});
+        res.end(bytes);
+        await sent;
+        return;
+      } finally {
+        clearTimeout(deadline);
+      }
+    } finally {
+      res.off('close',abort);
+      activeDownloads--;
+    }
+  }
+  if (!['PUT','DELETE'].includes(req.method)) return json(res,405,{error:'Метод не поддерживается.'});
+  const origin = req.headers.origin;
+  const loopback = isLocal(req) && ['127.0.0.1','[::1]'].some(host => origin === 'http://' + host + ':' + req.socket.localPort);
+  if (photoOrigin ? origin !== photoOrigin : !loopback) return json(res,403,{error:'Запрос с другого сайта запрещён.'});
+  if (req.method === 'DELETE') {
+    await photoService.remove(id);
+    return json(res,200,{ok:true});
+  }
+  const mime = req.headers['content-type'];
+  photoStorage.assertPhotoMime(mime);
+  if (Number(req.headers['content-length']) > photoStorage.maxPhotoBytes) {
+    req.resume();
+    return json(res,413,{error:photoStorage.photoSizeMessage});
+  }
+  if (activeUploads >= 4) return json(res,429,{error:'Слишком много загрузок. Попробуйте ещё раз.'});
+  activeUploads++;
+  try {
+    const bytes = await body(req,photoStorage.maxPhotoBytes,false,true);
+    if (!await repository.findSession(hash,Date.now())) return json(res,401,{error:'Войдите в семейную книгу.'});
+    return json(res,200,await photoService.upload(id,bytes,mime));
+  } finally {
+    activeUploads--;
+  }
+}
+
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff'); res.setHeader('Referrer-Policy','same-origin'); res.setHeader('X-Frame-Options','DENY');
   try {
     const url=new URL(req.url,'http://localhost');
     if (url.pathname==='/healthz' && req.method==='GET') return json(res,200,{app:'kroshka',version:2});
+    if (cloud && url.pathname.startsWith('/api/photos/')) return await handlePhoto(req,res,url.pathname.slice('/api/photos/'.length));
     if (url.pathname.startsWith('/api/')) {
       if (!['GET','HEAD'].includes(req.method)) {
         let origin; try { origin=req.headers.origin ? new URL(req.headers.origin).host : null; } catch { return json(res,403,{error:'Недопустимый источник запроса.'}); }
@@ -117,7 +210,8 @@ const server=http.createServer(async(req,res)=>{
       const hash = sessionHash(req);
       if (url.pathname==='/api/session' && req.method==='GET') {
         const authenticated = hash !== null && await repository.findSession(hash, Date.now());
-        return json(res,200,{authenticated,needsSetup:!await repository.getPasswordHash(),canSetup:setupAllowed(req)});
+        return json(res,200,{authenticated,needsSetup:!await repository.getPasswordHash(),canSetup:setupAllowed(req),
+          ...(photoService ? {photosEnabled:true} : {})});
       }
       if (url.pathname==='/api/setup' && req.method==='POST') {
         if (cloud) return json(res,403,{error:'Первичная настройка через сайт отключена.'});
@@ -179,7 +273,7 @@ const server=http.createServer(async(req,res)=>{
       }
       if (url.pathname==='/api/library' && req.method==='PUT') {
         const input=await body(req);
-        if (!Number.isInteger(input.revision) || !Array.isArray(input.recipes) || input.recipes.length>10000 || !input.recipes.every(validRecipe) || new Set(input.recipes.map(r=>r.id)).size!==input.recipes.length) return json(res,400,{error:'Проверьте название, ингредиенты, шаги, способы приготовления и числовые значения рецептов.'});
+        if (!Number.isInteger(input.revision) || !Array.isArray(input.recipes) || input.recipes.length>10000 || !input.recipes.every(recipe=>validRecipe(recipe,cloud)) || new Set(input.recipes.map(r=>r.id)).size!==input.recipes.length) return json(res,400,{error:'Проверьте название, ингредиенты, шаги, способы приготовления и числовые значения рецептов.'});
         const result=await repository.replaceLibrary(input.revision,input.recipes);
         if (result.conflict) return json(res,409,{error:'Книгу уже изменили на другом устройстве. Мы загрузили обновления; проверьте рецепт и сохраните ещё раз.'});
         return json(res,200,result);

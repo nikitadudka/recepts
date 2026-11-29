@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { hashPassword } from './shared.js';
 import { assertSchema, createPool, DatabaseConfigError, getBookId, inTransaction, schemaVersion } from './pg-connection.js';
 
-const migrations = ['001_initial.sql'];
+const migrations = ['001_initial.sql', '002_recipe_photos.sql'];
 
 async function migrate(pool) {
   if (migrations.length !== schemaVersion) throw new DatabaseConfigError('The migration list does not match the expected schema version.');

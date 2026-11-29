@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { checkServerIdentity } from 'node:tls';
 import pg from 'pg';
 
-export const schemaVersion = 1;
+export const schemaVersion = 2;
 
 export class DatabaseConfigError extends Error {}
 
