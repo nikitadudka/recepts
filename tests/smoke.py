@@ -958,6 +958,86 @@ class RecipeBookTests(unittest.TestCase):
         # Let the real fetch continuation and DOM tasks finish before closing.
         self.page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
 
+    def hold_library_refresh(self, revision):
+        self.page.evaluate('revision => {\n'
+                           '  const fetch = window.fetch;\n'
+                           '  window.fetch = (url, options) => {\n'
+                           '    if (url !== `/api/library?revision=${revision}` || options.method) return fetch(url, options);\n'
+                           '    window.fetch = fetch;\n'
+                           '    return new Promise(resolve => { window.releaseHeldLibraryRead = resolve; });\n'
+                           '  };\n'
+                           '  window.dispatchEvent(new Event("online"));\n'
+                           '}', revision)
+        self.page.wait_for_function('() => Boolean(window.releaseHeldLibraryRead)')
+
+    def release_library_refresh(self, snapshot):
+        self.page.evaluate('snapshot => {\n'
+                           '  window.releaseHeldLibraryRead(Response.json(snapshot));\n'
+                           '  delete window.releaseHeldLibraryRead;\n'
+                           '  return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));\n'
+                           '}', snapshot)
+
+    def test_69_late_library_read_preserves_successful_write(self):
+        previous = self.context.request.get(self.url + '/api/library').json()
+        self.hold_library_refresh(previous['revision'])
+        self.save(self.fill_recipe('Сохранено перед поздним ответом'))
+        current = self.context.request.get(self.url + '/api/library').json()
+        self.assertGreater(current['revision'], previous['revision'])
+        self.release_library_refresh(previous)
+        self.assertIn('Сохранено перед поздним ответом', self.titles())
+        self.save(self.fill_recipe('Вторая запись после позднего ответа'))
+        final = self.context.request.get(self.url + '/api/library').json()
+        self.assertEqual(final['revision'], current['revision'] + 1)
+        self.assertTrue({'Сохранено перед поздним ответом', 'Вторая запись после позднего ответа'}
+                        <= {recipe['title'] for recipe in final['recipes']})
+
+    def test_70_late_library_read_from_previous_session_is_ignored(self):
+        previous = self.context.request.get(self.url + '/api/library').json()
+        self.hold_library_refresh(previous['revision'])
+        self.page.locator('#logout').click()
+        expect(self.page.locator('#auth-form')).to_be_visible()
+        self.page.locator('#family-password').fill(self.password)
+        self.page.locator('#auth-submit').click()
+        expect(self.page.locator('#app-shell')).to_be_visible()
+
+        # A former session can still have a newer revision than the reopened snapshot.
+        stale = {**previous, 'revision': previous['revision'] + 1, 'recipes': []}
+        self.release_library_refresh(stale)
+        self.assertEqual(self.titles(), [recipe['title'] for recipe in self.seeds])
+
+    def test_71_queued_editor_save_preserves_a_newer_recipe(self):
+        other = self.remote_context()
+        self.page.evaluate('''() => {
+            const fetch = window.fetch;
+            window.fetch = (url, options) => {
+                if (url !== '/api/library' || options.method !== 'PUT') return fetch(url, options);
+                window.fetch = fetch;
+                return fetch(url, options).then(response => new Promise(resolve => {
+                    window.releaseHeldLibraryWrite = () => resolve(response);
+                }));
+            };
+        }''')
+        self.page.locator('[data-favorite=avocado-toast]').click()
+        self.page.wait_for_function('() => Boolean(window.releaseHeldLibraryWrite)')
+        self.page.locator('[data-open=lentil-soup]').click()
+        self.page.locator('[data-edit]').click()
+        form = self.page.locator('#recipe-form')
+        form.locator('[name=title]').fill('Мой черновик в очереди')
+        form.locator('[type=submit]').click()
+        expect(form.locator('[type=submit]')).to_be_disabled()
+
+        revision = self.remote_update(other, lambda recipes: next(r for r in recipes if r['id'] == 'lentil-soup').update(title='Новая версия с другого устройства'))
+        self.receive_revision(revision)
+        self.page.evaluate('() => window.releaseHeldLibraryWrite()')
+        expect(self.page.locator('#save-copy')).to_be_visible()
+        saved = self.context.request.get(self.url + '/api/library').json()
+        self.assertEqual(saved['revision'], revision)
+        self.assertEqual(next(r['title'] for r in saved['recipes'] if r['id'] == 'lentil-soup'), 'Новая версия с другого устройства')
+        self.page.locator('#save-copy').click()
+        expect(self.page.locator('#editor-dialog')).not_to_be_visible()
+        self.assertIn('Мой черновик в очереди', self.titles())
+        self.assertIn('Новая версия с другого устройства', self.titles())
+
     def test_46_remote_edit_refreshes_cards_on_close_without_another_poll(self):
         other = self.remote_context()
         self.page.locator('[data-open="lentil-soup"]').click()

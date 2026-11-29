@@ -5,10 +5,14 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
-    "check": "node --check app.js && node --check theme.js && node --check server.js && node --check catalog.js && node --check mac/write-launch-agent.js",
-    "test": "node --test tests/install.test.js && python3 tests/images_test.py && python3 tests/json_api_test.py && python3 tests/smoke.py"
+    "check": "node --check app.js && node --check theme.js && node --check server.js && node --check catalog.js && node --check mac/write-launch-agent.js && node --check db/shared.js && node --check db/sqlite.js && node --check db/pg-connection.js && node --check db/postgres.js && node --check db/migrate.js",
+    "test": "node --test tests/install.test.js && python3 tests/images_test.py && python3 tests/json_api_test.py && python3 tests/smoke.py",
+    "test:storage": "python3 tests/storage_contract_test.py"
   },
   "engines": {
     "node": ">=22.13"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
   }
 }

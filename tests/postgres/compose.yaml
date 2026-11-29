@@ -1,0 +1,25 @@
+name: kroshka-kr-cloud-003
+
+services:
+  postgres:
+    image: docker.io/library/postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_DB: kroshka_test
+      POSTGRES_USER: kroshka_test_admin
+      # Public fixture credentials for this loopback-only test database.
+      POSTGRES_PASSWORD: kroshka-test-admin
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    ports:
+      - "127.0.0.1:${KROSHKA_TEST_PG_PORT:-55432}:5432"
+    volumes:
+      - postgres-test-data:/var/lib/postgresql/data
+      - ./init-roles.sql:/docker-entrypoint-initdb.d/10-kroshka-test-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB -v ON_ERROR_STOP=1 -Atqc 'SELECT 1'"]
+      interval: 2s
+      timeout: 4s
+      retries: 20
+      start_period: 5s
+
+volumes:
+  postgres-test-data:

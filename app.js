@@ -19,12 +19,13 @@ const seeds = [
 let recipes = [];
 let catalogArt = {};
 let revision = 0;
+let libraryGeneration = 0;
 let legacyRecipes = [];
 let lastSaveError = '';
 let authState;
 let formDirty = false;
 let editingSnapshot = null;
-let syncing = false;
+let syncingGeneration;
 let libraryRenderPending = false;
 let libraryFocusTarget = null;
 let viewedRecipe = null;
@@ -70,8 +71,11 @@ async function api(url,options={}) {
   if (!response.ok) { const error = new Error(result.error || 'Не удалось сохранить изменения.'); error.status=response.status; throw error; }
   return result;
 }
-async function refreshLibrary(force=false) {
+async function refreshLibrary(force=false, generation=libraryGeneration) {
+  if (generation !== libraryGeneration) return;
   const result=await api('/api/library'+(force?'':`?revision=${revision}`));
+  // Reads may finish after a newer snapshot, a confirmed write or a session change.
+  if (generation !== libraryGeneration || result.revision < revision) return;
   if (!result.unchanged) {
     recipes=result.recipes; revision=result.revision; libraryRenderPending=true;
     updateRecipeSyncNotice();updateCatalogSave();applyPendingLibraryRender();
@@ -79,15 +83,26 @@ async function refreshLibrary(force=false) {
   $('#connection-status').textContent='Семейная книга · всё сохранено';
 }
 async function connect() {
+  const generation = ++libraryGeneration;
+  revision = 0;
+  $('#app-shell').hidden = true;
   try {
-    authState=await api('/api/session');
+    const session = await api('/api/session');
+    if (generation !== libraryGeneration) return;
+    authState = session;
     $('#retry-connection').hidden=true;
     if (!authState.authenticated) { showAuth(); return; }
-    catalogArt=(await api('/api/catalog/art')).images;
-    await refreshLibrary(true);
+    const art = await api('/api/catalog/art');
+    if (generation !== libraryGeneration) return;
+    catalogArt = art.images;
+    await refreshLibrary(true, generation);
+    if (generation !== libraryGeneration) return;
     $('#auth-screen').hidden=true; $('#app-shell').hidden=false;
     await findLegacyRecipes();
-  } catch(error) { $('#auth-screen').hidden=false; $('#app-shell').hidden=true; $('#auth-description').textContent=error.message; $('#retry-connection').hidden=false; }
+  } catch(error) {
+    if (generation !== libraryGeneration) return;
+    $('#auth-screen').hidden=false; $('#app-shell').hidden=true; $('#auth-description').textContent=error.message; $('#retry-connection').hidden=false;
+  }
 }
 function showAuth() {
   $('#app-shell').hidden=true; $('#auth-screen').hidden=false;
@@ -136,12 +151,26 @@ function announce(message) {
 function toast(message) { announce(message); $('#toast').textContent = message; $('#toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('visible'), 4000); }
 let writeQueue=Promise.resolve();
 function persist(update) {
+  const generation = libraryGeneration;
   const operation=writeQueue.then(async()=>{
+    if (generation !== libraryGeneration) return false;
     const next=typeof update==='function'?update(recipes):update;
+    if (next === null) return false;
     $('#connection-status').textContent='Сохраняем…';
-    try { const result=await api('/api/library',{method:'PUT',body:JSON.stringify({revision,recipes:next})}); recipes=next;revision=result.revision;lastSaveError='';$('#connection-status').textContent='Семейная книга · всё сохранено';return true; }
-    catch(error) { lastSaveError=error.message; if(error.status===409) await refreshLibrary(true); else if(error.status===401) {authState=await api('/api/session');showAuth();} $('#connection-status').textContent='Изменения не сохранены';if (!$('#editor-dialog').open) toast(lastSaveError);return false; }
-  }).catch(error=>{lastSaveError=error.message;if (!$('#editor-dialog').open) toast(lastSaveError);return false;});
+    try {
+      const result=await api('/api/library',{method:'PUT',body:JSON.stringify({revision,recipes:next})});
+      if (generation !== libraryGeneration) return false;
+      if (result.revision >= revision) { recipes=next;revision=result.revision; }
+      lastSaveError='';$('#connection-status').textContent='Семейная книга · всё сохранено';return true;
+    } catch(error) {
+      if (generation !== libraryGeneration) return false;
+      lastSaveError=error.message;
+      if (error.status===409) await refreshLibrary(true, generation);
+      else if (error.status===401) await connect();
+      if (generation !== libraryGeneration) return false;
+      $('#connection-status').textContent='Изменения не сохранены';if (!$('#editor-dialog').open) toast(lastSaveError);return false;
+    }
+  }).catch(error=>{if (generation === libraryGeneration) {lastSaveError=error.message;if (!$('#editor-dialog').open) toast(lastSaveError);}return false;});
   writeQueue=operation.then(()=>{});return operation;
 }
 function normalized(text) { return String(text).toLowerCase().replaceAll('ё','е').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim(); }
@@ -222,27 +251,39 @@ $('#catalog-search').addEventListener('input',()=>{
 });
 $('#catalog-dialog').addEventListener('close',()=>{clearTimeout(catalogSearchTimer);catalogRequest++;});
 async function saveCatalogTo(destination){
+  const generation = libraryGeneration;
   const recipe=currentCatalogRecipe,saved=catalogSavedRecipe(recipe);
   if(!recipe||(saved&&(destination==='trial'||saved.shelf!=='trial')))return;
   $('#catalog-save').disabled=true;$('#catalog-save-trial').disabled=true;
   const operation=writeQueue.then(async()=>{
+    if (generation !== libraryGeneration) return;
     const result=await api('/api/catalog/'+encodeURIComponent(recipe.id)+'/save',{method:'POST',body:JSON.stringify({destination})});
-    await refreshLibrary(true);render();
+    await refreshLibrary(true, generation);
+    if (generation !== libraryGeneration) return;
+    render();
     toast(result.alreadySaved?'Этот рецепт уже сохранён':destination==='trial'?'Сохранено в «Блюда на пробу»':result.moved?'Рецепт перенесён в основную книгу':'Рецепт добавлен в вашу семейную книгу');
   });
   writeQueue=operation.catch(()=>{});
-  try{await operation;}catch(error){toast(error.message);}finally{updateCatalogSave();}
+  try{await operation;}catch(error){if (generation === libraryGeneration) toast(error.message);}finally{if (generation === libraryGeneration) updateCatalogSave();}
 }
 $('#catalog-save').addEventListener('click',()=>saveCatalogTo('main'));
 $('#catalog-save-trial').addEventListener('click',()=>saveCatalogTo('trial'));
 async function trialAction(id,promote){
+  const generation = libraryGeneration;
   const operation=writeQueue.then(async()=>{
+    if (generation !== libraryGeneration) return;
     await api('/api/trials/'+encodeURIComponent(id)+(promote?'/promote':''),{method:promote?'POST':'DELETE',body:'{}'});
-    await refreshLibrary(true);$('#recipe-dialog').close();render();updateCatalogSave();
+    await refreshLibrary(true, generation);
+    if (generation !== libraryGeneration) return;
+    $('#recipe-dialog').close();render();updateCatalogSave();
     toast(promote?'Рецепт теперь во «Все рецепты»':'Блюдо удалено из списка на пробу');
   });
   writeQueue=operation.catch(()=>{});
-  try{await operation;}catch(error){await refreshLibrary(true).catch(()=>{});if(!recipes.some(r=>r.id===id&&r.shelf==='trial'))$('#recipe-dialog').close();render();toast(error.message);}
+  try{await operation;}catch(error){
+    await refreshLibrary(true, generation).catch(()=>{});
+    if (generation !== libraryGeneration) return;
+    if(!recipes.some(r=>r.id===id&&r.shelf==='trial'))$('#recipe-dialog').close();render();toast(error.message);
+  }
 }
 function filteredRecipes() {
   return recipes.filter(r => (state.collection==='trial'?r.shelf==='trial':r.shelf!=='trial') && (state.collection !== 'favorites' || r.favorite) && matchesQuery(r,state.query) &&
@@ -451,7 +492,12 @@ $('#recipe-form').addEventListener('submit',async event => {
     emptyFields[0].focus();return;
   }
   const existing = recipes.find(r => r.id === editingId);
-  if(editingId&&(!existing||JSON.stringify(existing)!==editingSnapshot)){ $('#form-error').textContent='Этот рецепт изменили на другом устройстве. Сохраните свою версию как копию, чтобы сохранить оба варианта.';$('#save-copy').hidden=false;return;}
+  const snapshot = editingSnapshot;
+  const showConflict = () => {
+    $('#form-error').textContent = 'Этот рецепт изменили на другом устройстве. Сохраните свою версию как копию, чтобы сохранить оба варианта.';
+    $('#save-copy').hidden = false;
+  };
+  if (editingId && JSON.stringify(existing) !== snapshot) { showConflict();return; }
   const recipe = {id:editingId || (crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2)}`),title,instructions,steps,ingredients,image:draftImage,favorite:existing?.favorite || false,createdAt:existing?.createdAt || Date.now()};
   recipe.shelf=editingShelf;
   recipe.cookingMethods=$$('input[name=cookingMethods]:checked',form).map(input=>input.value);
@@ -461,9 +507,17 @@ $('#recipe-form').addEventListener('submit',async event => {
   for (const key of ['time','servings']) recipe[key] = Number(form.elements[key].value);
   for (const key of ['meal','size','macro','meat']) recipe[key] = form.elements[key].value;
   for (const key of ['calories','protein','fat','carbs']) recipe[key] = form.elements[key].value === '' ? null : Number(form.elements[key].value);
-  const update = current => existing ? current.map(r => r.id === recipe.id ? recipe : r) : [recipe,...current];
+  let editConflict = false;
+  const update = current => {
+    if (!existing) return [recipe,...current];
+    // An intervening refresh can advance the revision while this save waits in the queue.
+    editConflict = JSON.stringify(current.find(r => r.id === recipe.id)) !== snapshot;
+    if (editConflict) return null;
+    return current.map(r => r.id === recipe.id ? recipe : r);
+  };
   const saveButton = $('[type=submit]',form); saveButton.disabled = true;
   if (await persist(update)) { formDirty=false;$('#editor-dialog').close(); state.collection = recipe.shelf==='trial'?'trial':'all'; state.query = ''; $('#search').value = ''; resetFilters(); state.sort = 'newest'; $('#sort').value = 'newest'; render(); toast(existing ? 'Изменения сохранены' : 'Рецепт добавлен в вашу книгу'); }
+  else if (editConflict) showConflict();
   else $('#form-error').textContent = lastSaveError||'Рецепт не сохранён. Проверьте соединение с Mac и попробуйте ещё раз.';
   saveButton.disabled = false;
 });
@@ -498,7 +552,16 @@ $('#auth-form').addEventListener('submit',async event=>{
   finally{$('#auth-submit').disabled=false;}
 });
 $('#retry-connection').addEventListener('click',connect);
-$('#logout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST',body:'{}'});authState=await api('/api/session');showAuth();}catch(error){toast(error.message);}});
+$('#logout').addEventListener('click',async()=>{
+  const generation = libraryGeneration;
+  try {
+    await api('/api/logout',{method:'POST',body:'{}'});
+    if (generation !== libraryGeneration) return;
+    libraryGeneration++;
+    authState = {...authState,authenticated:false};
+    showAuth();
+  } catch(error) { if (generation === libraryGeneration) toast(error.message); }
+});
 $('#recipe-form').addEventListener('input',()=>formDirty=true);
 $('#recipe-form').addEventListener('change',()=>formDirty=true);
 $('#save-copy').addEventListener('click',()=>{editingId=null;editingSnapshot=null;$('#recipe-form').requestSubmit();});
@@ -522,8 +585,15 @@ $('#open-connection').addEventListener('click',async()=>{
   try{const result=await api('/api/connection');const urls=result.urls.length?result.urls:[location.origin];$('#connection-links').innerHTML=urls.map(url=>`<div class="connection-address"><code>${escapeHTML(url)}</code><button class="button" data-copy-url="${escapeHTML(url)}">Скопировать</button></div>`).join('');}catch(error){$('#connection-links').textContent=error.message;}
 });
 $('#connection-links').addEventListener('click',async event=>{const button=event.target.closest('[data-copy-url]');if(!button)return;try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(button.dataset.copyUrl);else{const field=document.createElement('textarea');field.value=button.dataset.copyUrl;$('#connection-dialog').append(field);field.select();if(!document.execCommand('copy'))throw new Error('copy');field.remove();}button.textContent='Скопировано';}catch{toast('Выделите адрес и скопируйте его вручную.');}});
-setInterval(async()=>{if(syncing||document.hidden||$('#app-shell').hidden)return;syncing=true;try{await writeQueue;await refreshLibrary();}catch{$('#connection-status').textContent='Нет связи с Mac';}finally{syncing=false;}},5000);
-window.addEventListener('online',()=>refreshLibrary().catch(()=>{}));
+setInterval(async()=>{
+  const generation = libraryGeneration;
+  if(syncingGeneration===generation||document.hidden||$('#app-shell').hidden)return;
+  syncingGeneration = generation;
+  try {await writeQueue;await refreshLibrary(false, generation);}
+  catch {if (generation === libraryGeneration) $('#connection-status').textContent='Нет связи с Mac';}
+  finally {if (syncingGeneration === generation) syncingGeneration = undefined;}
+},5000);
+window.addEventListener('online',()=>{if (!$('#app-shell').hidden) refreshLibrary().catch(()=>{});});
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
 const svgCatMotion=document.documentElement.dataset.catMotion==='smil';
 if(!svgCatMotion)$$('.cat-mascot, .cat-mascot>g').forEach(group=>group.removeAttribute('filter'));
