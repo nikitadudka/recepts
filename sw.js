@@ -1,5 +1,5 @@
 // Security invariant: no recipes, passwords, private photos or authenticated /api/* responses are ever cached.
-const CACHE = 'kroshka-shell-v25';
+const CACHE = 'kroshka-shell-v26';
 const SHELL_ASSETS = [
   '/offline.html',
   '/manifest.webmanifest',
@@ -36,8 +36,11 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
       .then(cache => Promise.allSettled(SHELL_ASSETS.map(url => cache.add(url))))
-      .then(() => self.skipWaiting())
   );
+});
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {

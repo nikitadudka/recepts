@@ -15,13 +15,13 @@
   <link rel="stylesheet" href="style.css?v=winter-2">
   <link rel="stylesheet" href="halloween.css?v=winter-2">
   <link rel="stylesheet" href="catalog.css?v=winter-2">
-  <link rel="stylesheet" href="polish.css?v=winter-2">
-  <link rel="stylesheet" href="winter.css?v=winter-16">
+  <link rel="stylesheet" href="polish.css?v=upd-1">
+  <link rel="stylesheet" href="winter.css?v=winter-17">
   <link rel="stylesheet" href="editor.css?v=ed-4">
   <script src="theme.js?v=winter-11"></script>
   <script src="winter-snow.js?v=winter-13" defer></script>
   <script src="glass-select.js?v=lg-1" defer></script>
-  <script src="app.js?v=ed-3" defer></script>
+  <script src="app.js?v=upd-1" defer></script>
 </head>
 <body>
   <div class="winter-snow" aria-hidden="true"></div>
@@ -113,6 +113,7 @@
   </form><span class="sr-only" data-announcement role="status" aria-atomic="true"></span></dialog>
   <dialog id="connection-dialog" class="connection-dialog" aria-labelledby="connection-title"><div class="dialog-heading"><h2 id="connection-title">Ваша кухня всегда рядом</h2><button class="icon-button close-dialog" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div><div class="connection-body"><p>Подключите телефон или другой компьютер к той же домашней Wi-Fi сети и откройте один из адресов:</p><div id="connection-links"></div><p class="field-hint">Войдите по вашему семейному паролю. Рецепты будут общими на всех устройствах. Mac должен быть включён и не спать.</p><div class="install-instructions"><h3>Сохраните как приложение</h3><p><strong>iPhone:</strong> откройте сайт в Safari → «Поделиться» → «На экран “Домой”».</p><p><strong>Android:</strong> меню браузера ⋮ → «Добавить на главный экран» (название может отличаться).</p><p><strong>На Mac:</strong> после установки появится приложение «Крошка» в папке «Программы» вашего пользователя. Можно перетащить его в Dock.</p></div></div><span class="sr-only" data-announcement role="status" aria-atomic="true"></span></dialog>
   <dialog id="theme-dialog" class="theme-dialog" aria-labelledby="theme-title"><div class="dialog-heading"><div><div class="eyebrow">НАСТРОЕНИЕ ВАШЕЙ КУХНИ</div><h2 id="theme-title">Немного другой магии</h2></div><button type="button" class="icon-button" id="close-theme" aria-label="Закрыть оформление"><svg><use href="#i-close"/></svg></button></div><div class="theme-options" role="group" aria-label="Оформление"><button type="button" class="theme-option" data-theme-choice="auto" aria-pressed="false"><span class="theme-swatch swatch-auto">✦</span><span><strong>По сезону</strong><small>Новый год с 1 дек по 15 янв,<br>Хеллоуин с 20 по 31 октября.</small></span><span class="theme-check" aria-hidden="true">✓</span></button><button type="button" class="theme-option" data-theme-choice="winter" aria-pressed="false"><span class="theme-swatch swatch-winter">❄</span><span><strong>Зимняя сказка</strong><small>Снег, гирлянды и мандарины.<br>Уютный новогодний вечер.</small></span><span class="theme-check" aria-hidden="true">✓</span></button><button type="button" class="theme-option" data-theme-choice="halloween" aria-pressed="false"><span class="theme-swatch swatch-halloween">☾</span><span><strong>Тыквенная полночь</strong><small>Свечи, пряности и домашние чары.<br>Оставить, пока хочется.</small></span><span class="theme-check" aria-hidden="true">✓</span></button><button type="button" class="theme-option" data-theme-choice="classic" aria-pressed="false"><span class="theme-swatch swatch-classic">✳</span><span><strong>Наша Крошка</strong><small>Привычная светлая кухня.<br>Спокойные шалфейные оттенки.</small></span><span class="theme-check" aria-hidden="true">✓</span></button></div><p class="theme-footnote">Выбор сохраняется на этом устройстве.</p><span class="sr-only" data-announcement role="status" aria-atomic="true"></span></dialog>
+  <div id="update-banner" class="update-banner" role="status" aria-live="polite" hidden><span>Доступно обновление</span><button type="button" id="update-reload" class="button primary">Обновить</button><button type="button" id="update-dismiss" class="update-dismiss" aria-label="Скрыть">×</button></div>
   <div id="toast" class="toast" aria-hidden="true"></div>
   <span id="announcements" class="sr-only" role="status" aria-atomic="true"></span>
   <span id="search-results-status" class="sr-only" role="status" aria-atomic="true"></span>

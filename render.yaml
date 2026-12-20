@@ -7,7 +7,7 @@ services:
     plan: free
     region: frankfurt
     branch: feat/app-polish
-    autoDeployTrigger: 'off'
+    autoDeployTrigger: commit
     buildCommand: >-
       npm ci && npm run check &&
       node --input-type=module -e "import sharp from 'sharp'; if (!sharp.versions.vips) process.exit(1)"

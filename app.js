@@ -1447,6 +1447,41 @@ $$('[data-mbn-collection]').forEach(el => el.addEventListener('click', () => {
 $('#mbn-add')?.addEventListener('click', () => openEditor());
 $('#mbn-catalog')?.addEventListener('click', () => openCatalog());
 syncInstallButton();
-if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&window.isSecureContext){
+  let waitingWorker=null;
+  let updateReloading=false;
+  let updateDismissed=false;
+  const banner=$('#update-banner');
+  const showUpdate=worker=>{
+    if(!worker||updateDismissed||!banner)return;
+    waitingWorker=worker;
+    banner.hidden=false;
+  };
+  $('#update-reload')?.addEventListener('click',()=>{
+    if(waitingWorker)waitingWorker.postMessage({type:'SKIP_WAITING'});
+    else location.reload();
+  });
+  $('#update-dismiss')?.addEventListener('click',()=>{
+    updateDismissed=true;
+    if(banner)banner.hidden=true;
+  });
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(updateReloading)return;
+    updateReloading=true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('/sw.js').then(reg=>{
+    if(reg.waiting&&navigator.serviceWorker.controller)showUpdate(reg.waiting);
+    reg.addEventListener('updatefound',()=>{
+      const worker=reg.installing;
+      if(!worker)return;
+      worker.addEventListener('statechange',()=>{
+        if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdate(worker);
+      });
+    });
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden)reg.update().catch(()=>{}); });
+    setInterval(()=>{ if(!document.hidden)reg.update().catch(()=>{}); },15*60*1000);
+  }).catch(()=>{});
+}
 await connect();
 })().catch(() => { document.querySelector('#auth-description').textContent='Не удалось открыть книгу. Запустите приложение «Крошка» на Mac и попробуйте ещё раз.';document.querySelector('#retry-connection').hidden=false; });
