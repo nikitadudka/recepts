@@ -6,7 +6,7 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    branch: feature/cloud-release
+    branch: feat/app-polish
     autoDeployTrigger: 'off'
     buildCommand: >-
       npm ci && npm run check &&
