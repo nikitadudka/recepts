@@ -212,13 +212,23 @@
   border-color:rgba(242,207,132,.14);
   backdrop-filter:blur(14px);
 }
-[data-theme=winter] .cat-mascot image{
-  filter:drop-shadow(0 0 26px rgba(242,196,112,.32));
+[data-theme=winter] .cat-mascot{display:none!important}
+.winter-cat-img{display:none;pointer-events:none}
+[data-theme=winter] .winter-cat-img{
+  display:block;
+  filter:drop-shadow(0 12px 22px rgba(4,12,14,.62));
 }
-[data-theme=winter] .brand-book{fill:#1a3337;stroke:#9ec0b8}
-[data-theme=winter] .brand-book-edge{stroke:#f0ca7c;opacity:.6}
-[data-theme=winter] .brand-word-svg{fill:#fbf0d6}
-[data-theme=winter] .brand-dot-svg{fill:#f0ca7c}
+[data-theme=winter] .brand-book{
+  fill:url(#winter-book-grad) #162e32;
+  stroke:rgba(240,202,124,.55);
+  stroke-width:4;
+}
+[data-theme=winter] .brand-book-edge{stroke:#f0ca7c;opacity:.45}
+[data-theme=winter] .brand-word-svg{
+  fill:#fbf0d6;
+  filter:drop-shadow(0 2px 8px rgba(4,12,14,.6));
+}
+[data-theme=winter] .brand-dot-svg{fill:#e06a60}
 [data-theme=winter] .sidebar>.brand-caption{color:#bfd2cd}
 [data-theme=winter] .nav-label{color:#9ab8b2}
 [data-theme=winter] .nav-item{color:#c9dbd6}

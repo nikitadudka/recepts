@@ -48,54 +48,42 @@
 
   function syncSnow(theme) {
     const layer = document.querySelector('.winter-snow');
-    if (!layer) return;
-    if (theme !== 'winter') {
-      if (layer.childElementCount) layer.replaceChildren();
-      return;
-    }
-    if (layer.childElementCount) return;
-    const isMobile = window.innerWidth <= 680;
-    const count = isMobile ? 28 : 54;
-    const frag = document.createDocumentFragment();
-    const glyphs = ['❄', '✦', '✧', '·'];
-    for (let i = 0; i < count; i++) {
-      const flake = document.createElement('span');
-      const isCrystal = i % 9 === 0;
-      const isNear = !isCrystal && i % 4 === 0;
-      flake.className = 'snowflake' + (isCrystal ? ' is-crystal' : isNear ? ' is-near' : ' is-far');
-      const size = isCrystal ? (11 + (i % 7)) : isNear ? (4.5 + (i % 3.5)) : (2 + (i % 2.8));
-      const left = ((i * 29) % 98) + ((i % 4) * 0.4);
-      const duration = isCrystal ? (12 + (i % 9)) : isNear ? (8 + (i % 7)) : (13 + (i % 11));
-      const delay = -((i * 1.9) % duration);
-      const drift = (i % 2 === 0 ? 1 : -1) * (12 + ((i * 7) % 28));
-      const opacity = isCrystal ? (0.45 + ((i * 11) % 35) / 100) : isNear ? (0.55 + ((i * 9) % 35) / 100) : (0.22 + ((i * 13) % 35) / 100);
-      flake.style.cssText = `left:${left}%;width:${size}px;height:${size}px;font-size:${size}px;opacity:${opacity.toFixed(2)};animation-duration:${duration}s;animation-delay:${delay}s;--drift:${drift}px`;
-      if (isCrystal) flake.textContent = glyphs[i % glyphs.length];
-      frag.append(flake);
-    }
-    layer.append(frag);
+    if (layer && layer.childElementCount) layer.replaceChildren();
+    // Interactive physics snow + brushable snowdrifts are rendered by winter-snow.js.
   }
 
   function updateCountdown(theme) {
     const el = document.querySelector('#hero-countdown-text');
-    if (!el || theme !== 'winter') return;
+    const seal = document.querySelector('.winter-seal');
+    if (theme !== 'winter') return;
     const now = new Date();
-    if (now.getMonth() === 0 && now.getDate() <= 15) {
+    const isNewYear = now.getMonth() === 0 && now.getDate() <= 15;
+    if (seal) {
+      seal.innerHTML = isNewYear
+        ? `С Новым<small>${now.getFullYear()} ГОДОМ</small>`
+        : `Зима<small>${now.getFullYear()}</small>`;
+    }
+    if (!el) return;
+    if (isNewYear) {
       el.textContent = `С Новым ${now.getFullYear()} годом! Пусть будет вкусно и тепло`;
       return;
     }
-    const targetYear = now.getFullYear() + 1;
-    const target = new Date(targetYear, 0, 1, 0, 0, 0);
+    const nextYear = now.getFullYear() + 1;
+    const target = new Date(nextYear, 0, 1, 0, 0, 0);
     const diff = Math.max(0, target.getTime() - now.getTime());
     const days = Math.floor(diff / 86400000);
     const hours = Math.floor((diff % 86400000) / 3600000);
     const mins = Math.floor((diff % 3600000) / 60000);
-    el.textContent = `До Нового ${targetYear} года: ${days} дн · ${hours} ч · ${mins} м`;
+    el.textContent = `До Нового года: ${days} дн · ${hours} ч · ${mins} м`;
   }
 
   function sparkleBurst(x, y) {
     if (root.dataset.theme !== 'winter') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (typeof window.__kroshkaSnowBurst === 'function') {
+      window.__kroshkaSnowBurst(x, y, 16);
+      return;
+    }
     for (let i = 0; i < 8; i++) {
       const dot = document.createElement('span');
       dot.className = 'spark-burst';
