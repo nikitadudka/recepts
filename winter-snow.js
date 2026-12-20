@@ -383,20 +383,22 @@
             }
           }
 
-          if (n.fill < 1) n.fill = Math.min(1, n.fill + 0.00055);
+          if (n.fill < 0.03) n.fill = 0;
+          if (n.fill > 0 && n.fill < 1) n.fill = Math.min(1, n.fill + 0.00045);
+          else if (n.fill === 0 && Math.random() < 0.0008) n.fill = 0.05;
           else if (n.fill > 1) n.fill = Math.max(1, n.fill - 0.0012);
-          if (Math.abs(n.fill - 1) > 0.015) needsSmooth = true;
+          if (Math.abs(n.fill - 1) > 0.015 && n.fill > 0) needsSmooth = true;
         }
 
-        // Smooth Gaussian/Laplacian relaxation removes jagged step cliffs when brushing.
+        // Smooth Gaussian/Laplacian relaxation removes jagged step cliffs while keeping cleared gaps empty.
         if (needsSmooth) {
           tmp[0] = nodes[0].fill;
           tmp[nodes.length - 1] = nodes[nodes.length - 1].fill;
           for (let i = 1; i < nodes.length - 1; i++) {
-            tmp[i] = nodes[i].fill * 0.8 + (nodes[i - 1].fill + nodes[i + 1].fill) * 0.1;
+            tmp[i] = nodes[i].fill === 0 ? 0 : nodes[i].fill * 0.8 + (nodes[i - 1].fill + nodes[i + 1].fill) * 0.1;
           }
           for (let i = 1; i < nodes.length - 1; i++) {
-            nodes[i].fill = tmp[i];
+            nodes[i].fill = tmp[i] < 0.035 ? 0 : tmp[i];
           }
         }
 
@@ -413,48 +415,46 @@
         grad.addColorStop(0.56, 'rgba(232, 243, 253, 0.93)');
         grad.addColorStop(1, 'rgba(182, 212, 238, 0.86)');
 
-        ctx.beginPath();
-        // Top contour from left rounded tip to right rounded tip
-        const n0 = nodes[0];
-        ctx.moveTo(rect.left + n0.ox, rect.top + n0.edgeY + sink);
-        for (let i = 0; i < nodes.length - 1; i++) {
-          const a = nodes[i];
-          const b = nodes[i + 1];
-          const ax = rect.left + a.ox;
-          const ay = rect.top + a.edgeY + sink - a.baseH * a.fill;
-          const bx = rect.left + b.ox;
-          const by = rect.top + b.edgeY + sink - b.baseH * b.fill;
-          ctx.quadraticCurveTo(ax, ay, (ax + bx) * 0.5, (ay + by) * 0.5);
-        }
-        const last = nodes[nodes.length - 1];
-        ctx.lineTo(rect.left + last.ox, rect.top + last.edgeY + sink);
-
-        // Bottom contour hugs the exact analytical CSS border-top-radius arc cleanly from right to left.
-        const rRightEnd = bank.width - bank.rR;
-        if (bank.rR > 1) {
-          for (let rx = bank.endX; rx >= rRightEnd; rx -= 1.5) {
-            ctx.lineTo(rect.left + rx, rect.top + topEdgeY(rx, bank.width, bank.rL, bank.rR) + sink);
-          }
-        }
-        ctx.lineTo(rect.left + Math.max(bank.startX, bank.rL), rect.top + sink);
-        if (bank.rL > 1) {
-          for (let lx = bank.rL; lx >= bank.startX; lx -= 1.5) {
-            ctx.lineTo(rect.left + lx, rect.top + topEdgeY(lx, bank.width, bank.rL, bank.rR) + sink);
-          }
-        }
-        ctx.closePath();
-
         ctx.fillStyle = grad;
         ctx.lineJoin = 'round';
-        ctx.shadowColor = bank.isCard ? 'rgba(202, 228, 252, 0.16)' : 'rgba(202, 228, 252, 0.28)';
+        ctx.shadowColor = bank.isCard ? 'rgba(202, 228, 252, 0.18)' : 'rgba(202, 228, 252, 0.28)';
         ctx.shadowBlur = bank.isCard ? 4 : 6;
-        ctx.fill();
-        ctx.shadowBlur = 0;
 
-        // Soft glossy snow rim along the top curve only (never boxy edges!)
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
-        ctx.lineWidth = bank.isCard ? 0.5 : 0.7;
-        ctx.stroke();
+        // Draw each contiguous snow pillow separately — brushed gaps stay 100% clean (no white line left behind!).
+        let i = 0;
+        while (i < nodes.length) {
+          while (i < nodes.length && nodes[i].baseH * nodes[i].fill <= 0.35) i++;
+          if (i >= nodes.length) break;
+          const segStart = Math.max(0, i - 1);
+          while (i < nodes.length && nodes[i].baseH * nodes[i].fill > 0.35) i++;
+          const segEnd = Math.min(nodes.length - 1, i);
+          if (segEnd - segStart < 1) continue;
+
+          ctx.beginPath();
+          const first = nodes[segStart];
+          const last = nodes[segEnd];
+          ctx.moveTo(rect.left + first.ox, rect.top + first.edgeY + sink);
+          for (let k = segStart; k < segEnd; k++) {
+            const a = nodes[k];
+            const b = nodes[k + 1];
+            const ax = rect.left + a.ox;
+            const ay = rect.top + a.edgeY + sink - a.baseH * a.fill;
+            const bx = rect.left + b.ox;
+            const by = rect.top + b.edgeY + sink - b.baseH * b.fill;
+            ctx.quadraticCurveTo(ax, ay, (ax + bx) * 0.5, (ay + by) * 0.5);
+          }
+          ctx.lineTo(rect.left + last.ox, rect.top + last.edgeY + sink);
+
+          // Trace bottom edge along the exact analytical rounded-corner arc only across this snow segment.
+          const stepBack = 1.5;
+          for (let ox = last.ox; ox > first.ox; ox -= stepBack) {
+            ctx.lineTo(rect.left + ox, rect.top + topEdgeY(ox, bank.width, bank.rL, bank.rR) + sink);
+          }
+          ctx.lineTo(rect.left + first.ox, rect.top + first.edgeY + sink);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
       }
 
       ctx.restore();
