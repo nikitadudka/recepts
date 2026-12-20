@@ -44,20 +44,20 @@
 
   function initFlakes() {
     const mobile = w <= 680;
-    const count = mobile ? 55 : 105;
+    const count = mobile ? 95 : 190;
     flakes = Array.from({ length: count }, (_, i) => {
-      const layer = i % 11 === 0 ? 2 : i % 3 === 0 ? 1 : 0; // 0 far, 1 mid, 2 crystal
+      const layer = i % 12 === 0 ? 2 : i % 3 === 0 ? 1 : 0; // 0 far, 1 mid, 2 crystal
       return {
         x: Math.random() * w,
         y: Math.random() * h,
-        r: layer === 2 ? 5.5 + Math.random() * 4.5 : layer === 1 ? 2.4 + Math.random() * 2.2 : 1.1 + Math.random() * 1.4,
-        vx: (Math.random() - 0.5) * 0.35,
-        vy: layer === 2 ? 0.55 + Math.random() * 0.45 : layer === 1 ? 0.7 + Math.random() * 0.65 : 0.32 + Math.random() * 0.35,
+        r: layer === 2 ? 5.5 + Math.random() * 5 : layer === 1 ? 2.2 + Math.random() * 2.4 : 1.0 + Math.random() * 1.5,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: layer === 2 ? 0.55 + Math.random() * 0.5 : layer === 1 ? 0.72 + Math.random() * 0.7 : 0.3 + Math.random() * 0.38,
         wobble: Math.random() * Math.PI * 2,
-        wobbleSpeed: 0.008 + Math.random() * 0.018,
+        wobbleSpeed: 0.008 + Math.random() * 0.02,
         angle: Math.random() * Math.PI * 2,
-        spin: (Math.random() - 0.5) * 0.016,
-        alpha: layer === 2 ? 0.55 + Math.random() * 0.35 : layer === 1 ? 0.48 + Math.random() * 0.38 : 0.2 + Math.random() * 0.3,
+        spin: (Math.random() - 0.5) * 0.018,
+        alpha: layer === 2 ? 0.62 + Math.random() * 0.34 : layer === 1 ? 0.55 + Math.random() * 0.38 : 0.25 + Math.random() * 0.34,
         layer,
       };
     });
@@ -65,21 +65,31 @@
 
   function rebuildDrifts() {
     drifts = [];
-    const targets = document.querySelectorAll('.hero, .search-box');
+    const targets = document.querySelectorAll('.hero, .search-box, .filter-button');
     targets.forEach((el, ti) => {
       const rect = el.getBoundingClientRect();
-      if (rect.width < 80 || rect.height < 20) return;
-      const isHero = ti === 0;
-      const pad = isHero ? 20 : 12;
+      if (rect.width < 60 || rect.height < 20) return;
+      const isHero = el.classList.contains('hero');
+      const isSearch = el.classList.contains('search-box');
+      const pad = isHero ? 8 : 5;
       const span = Math.max(40, rect.width - pad * 2);
-      const count = Math.max(12, Math.floor(span / 18));
+      const count = Math.max(16, Math.floor(span / 14));
+      const seed = (ti + 1) * 3.17;
       const nodes = [];
       for (let i = 0; i <= count; i++) {
         const t = i / count;
         const ox = pad + t * span;
-        const taper = Math.sin(Math.PI * t); // smooth 0 at both ends
-        const organic = 0.68 + 0.32 * Math.sin(t * 17.3 + ti * 2.1) * Math.cos(t * 9.1);
-        const cap = (isHero ? 12 : 6.5) * Math.pow(taper, 0.55) * organic;
+        // Full-width sculpted pillow edge (only curls steeply in the last 4% at each corner)
+        const edge = Math.min(1, Math.min(t, 1 - t) / 0.045);
+        const cornerCurve = Math.sin((edge * Math.PI) / 2);
+        // Natural rolling mounds & bumps like real piled snow
+        const mound =
+          0.74 +
+          0.20 * Math.sin(t * 23.0 + seed) +
+          0.14 * Math.cos(t * 41.0 + seed * 1.9) +
+          0.08 * Math.sin(t * 67.0 + seed * 0.7);
+        const baseMax = isHero ? 15.5 : isSearch ? 12.5 : 10;
+        const cap = Math.max(2, baseMax * mound * cornerCurve);
         nodes.push({ ox, baseH: cap, fill: 1 });
       }
       drifts.push({ el, isHero, nodes });
@@ -187,15 +197,15 @@
       }
     }
 
-    // 2. Smooth organic snowbanks on hero & search bar — swipe to carve & blow snow away!
+    // 2. Lush full-width sculpted icy snowcaps on hero, search bar & filter button — swipe to brush away!
     if (!document.querySelector('dialog[open]')) {
       const topbarEl = document.querySelector('.topbar');
       const minY = topbarEl ? topbarEl.getBoundingClientRect().bottom + 2 : 0;
       for (const bank of drifts) {
         const rect = bank.el.getBoundingClientRect();
-        if (rect.bottom < 0 || rect.top > h || rect.top < minY || rect.width < 80) continue;
+        if (rect.bottom < 0 || rect.top > h || rect.top < minY || rect.width < 60) continue;
         const nodes = bank.nodes;
-        const baseY = rect.top + 1.5;
+        const baseY = rect.top + 2.5;
         let maxH = 0;
 
         for (const n of nodes) {
@@ -203,38 +213,40 @@
           if (pointer.active && now - pointer.lastMove < 160) {
             const dx = nx - pointer.x;
             const dy = baseY - pointer.y;
-            const brushR = w <= 680 ? 40 : 52;
+            const brushR = w <= 680 ? 44 : 58;
             if (dx * dx + dy * dy < brushR * brushR && n.fill > 0.04) {
-              n.fill = Math.max(0, n.fill - 0.28);
-              if (Math.random() < 0.35) {
+              n.fill = Math.max(0, n.fill - 0.3);
+              if (Math.random() < 0.42) {
                 bursts.push({
                   x: nx + (Math.random() - 0.5) * 8,
                   y: baseY - n.baseH * n.fill * 0.5,
-                  vx: (pointer.vx * 0.18) + (Math.random() - 0.5) * 2.5,
-                  vy: -1.5 - Math.random() * 2.2,
-                  r: 1.5 + Math.random() * 2.5,
-                  life: 0.9,
-                  decay: 0.024,
+                  vx: (pointer.vx * 0.2) + (Math.random() - 0.5) * 2.8,
+                  vy: -1.8 - Math.random() * 2.6,
+                  r: 1.6 + Math.random() * 2.8,
+                  life: 0.95,
+                  decay: 0.022,
                   gold: false,
                 });
               }
             }
           }
-          if (n.fill < 1) n.fill = Math.min(1, n.fill + 0.00045);
+          if (n.fill < 1) n.fill = Math.min(1, n.fill + 0.00042);
           const curH = n.baseH * n.fill;
           if (curH > maxH) maxH = curH;
         }
-        if (maxH < 0.6) continue;
+        if (maxH < 0.8) continue;
 
         const firstX = rect.left + nodes[0].ox;
         const lastX = rect.left + nodes[nodes.length - 1].ox;
-        const grad = ctx.createLinearGradient(0, baseY - maxH, 0, baseY + 5);
-        grad.addColorStop(0, 'rgba(255, 253, 248, 0.92)');
-        grad.addColorStop(0.55, 'rgba(232, 242, 240, 0.72)');
-        grad.addColorStop(1, 'rgba(210, 228, 226, 0)');
+
+        // Crisp sunlit snow crest fading into cool icy winter-blue shadow
+        const grad = ctx.createLinearGradient(0, baseY - maxH, 0, baseY + 3);
+        grad.addColorStop(0, 'rgba(252, 254, 255, 0.98)');
+        grad.addColorStop(0.58, 'rgba(232, 243, 253, 0.95)');
+        grad.addColorStop(1, 'rgba(186, 214, 238, 0.9)');
 
         ctx.beginPath();
-        ctx.moveTo(firstX, baseY + 4);
+        ctx.moveTo(firstX, baseY + 1.5);
         ctx.lineTo(firstX, baseY - nodes[0].baseH * nodes[0].fill);
         for (let i = 0; i < nodes.length - 1; i++) {
           const a = nodes[i];
@@ -247,10 +259,17 @@
         }
         const last = nodes[nodes.length - 1];
         ctx.lineTo(lastX, baseY - last.baseH * last.fill);
-        ctx.lineTo(lastX, baseY + 4);
+        ctx.lineTo(lastX, baseY + 1.5);
         ctx.closePath();
         ctx.fillStyle = grad;
+        ctx.shadowColor = 'rgba(202, 228, 252, 0.35)';
+        ctx.shadowBlur = 8;
         ctx.fill();
+        ctx.shadowBlur = 0;
+        // Subtle cool icy bottom lip matching the card glass border
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
       }
     }
 

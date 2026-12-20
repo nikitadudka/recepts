@@ -302,7 +302,10 @@
 [data-theme=winter] .install-app-button{background:rgba(31,58,62,.8);border-color:#f0ca7c;color:#fae0a0}
 
 /* Boutique Advent-book Hero Stage */
+[data-theme=winter] .search-box{margin-top:8px}
+[data-theme=winter] .filter-button{margin-top:8px}
 [data-theme=winter] .hero{
+  margin-top:10px;
   min-height:336px;
   background:#102226;
   border:1px solid rgba(242,207,132,.32);
@@ -362,15 +365,49 @@
 [data-theme=winter] .collection-heading h2{color:#faf3e6}
 [data-theme=winter] .collection-heading h2 span{background:rgba(36,68,74,.8);color:#f7d894;border:1px solid rgba(240,202,124,.22)}
 [data-theme=winter] .collection-hint{color:#bfd2cd}
+/* Frosted glass search box with delicate hoarfrost ice crystals in the corners! */
 [data-theme=winter] .search-box,[data-theme=winter] .filter-button{
-  background:rgba(19,38,42,.82);
-  border-color:var(--control-line);
-  backdrop-filter:blur(12px);
+  position:relative;
+  overflow:hidden;
+  background:rgba(16,32,36,.84);
+  border-color:rgba(204,230,248,.42);
+  backdrop-filter:blur(16px) saturate(140%);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);
+  box-shadow:
+    inset 0 0 18px rgba(196,226,248,.10),
+    inset 0 1px 0 rgba(255,255,255,.22),
+    0 6px 20px rgba(3,10,12,.3);
 }
-[data-theme=winter] .search-box>svg{color:#f0ca7c}
-[data-theme=winter] .search-box input{color:#faf3e6}
-[data-theme=winter] .search-box input::placeholder{color:#a8c0ba}
-[data-theme=winter] .search-box kbd{color:#c0d3ce;border-color:#3a5c60}
+[data-theme=winter] .search-box::before,
+[data-theme=winter] .search-box::after{
+  content:'';
+  position:absolute;
+  top:0;
+  bottom:0;
+  width:92px;
+  pointer-events:none;
+  z-index:0;
+  opacity:.72;
+}
+[data-theme=winter] .search-box::before{
+  left:0;
+  background:
+    radial-gradient(ellipse 90% 85% at 0% 100%, rgba(210,234,252,.22), transparent 72%),
+    radial-gradient(ellipse 75% 70% at 0% 0%, rgba(220,240,255,.18), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='52' viewBox='0 0 92 52'%3E%3Cg stroke='%23e8f4ff' stroke-opacity='.42' fill='none' stroke-width='.9' stroke-linecap='round'%3E%3Cpath d='M0 52 L28 24 M10 42 L8 31 M10 42 L21 44 M20 32 L18 22 M20 32 L30 33 M0 28 L18 14 M8 22 L4 12 M8 22 L17 20 M0 8 L22 2 M12 5 L18 12'/%3E%3Ccircle cx='14' cy='38' r='.9' fill='%23ffffff' fill-opacity='.65'/%3E%3Ccircle cx='34' cy='46' r='.7' fill='%23ffffff' fill-opacity='.5'/%3E%3Ccircle cx='24' cy='10' r='.8' fill='%23ffffff' fill-opacity='.6'/%3E%3Ccircle cx='44' cy='18' r='.6' fill='%23ffffff' fill-opacity='.45'/%3E%3Ccircle cx='6' cy='16' r='.9' fill='%23ffffff' fill-opacity='.65'/%3E%3Ccircle cx='38' cy='32' r='.6' fill='%23ffffff' fill-opacity='.4'/%3E%3C/g%3E%3C/svg%3E") left center/cover no-repeat;
+}
+[data-theme=winter] .search-box::after{
+  right:0;
+  background:
+    radial-gradient(ellipse 90% 85% at 100% 100%, rgba(210,234,252,.22), transparent 72%),
+    radial-gradient(ellipse 75% 70% at 100% 0%, rgba(220,240,255,.18), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='52' viewBox='0 0 92 52'%3E%3Cg stroke='%23e8f4ff' stroke-opacity='.42' fill='none' stroke-width='.9' stroke-linecap='round' transform='translate(92,0) scale(-1,1)'%3E%3Cpath d='M0 52 L32 22 M12 40 L10 28 M12 40 L24 42 M24 29 L22 18 M24 29 L36 30 M0 24 L20 12 M9 18 L6 8 M9 18 L20 16 M0 6 L24 0 M14 3 L20 10'/%3E%3Ccircle cx='16' cy='36' r='.9' fill='%23ffffff' fill-opacity='.65'/%3E%3Ccircle cx='38' cy='44' r='.7' fill='%23ffffff' fill-opacity='.5'/%3E%3Ccircle cx='28' cy='12' r='.8' fill='%23ffffff' fill-opacity='.6'/%3E%3Ccircle cx='48' cy='22' r='.6' fill='%23ffffff' fill-opacity='.45'/%3E%3Ccircle cx='8' cy='14' r='.9' fill='%23ffffff' fill-opacity='.65'/%3E%3Ccircle cx='40' cy='34' r='.6' fill='%23ffffff' fill-opacity='.4'/%3E%3C/g%3E%3C/svg%3E") right center/cover no-repeat;
+}
+[data-theme=winter] .search-box>*{position:relative;z-index:1}
+[data-theme=winter] .search-box>svg{color:#e6f2fc}
+[data-theme=winter] .search-box input{color:#faf6ef}
+[data-theme=winter] .search-box input::placeholder{color:#b9d0dc}
+[data-theme=winter] .search-box kbd{color:#d0e2ec;border-color:rgba(204,230,248,.34);background:rgba(12,26,29,.45)}
 [data-theme=winter] .filter-icon{color:#f0ca7c}
 [data-theme=winter] .filter-button[aria-expanded=true]{background:#224247}
 [data-theme=winter] .filter-button>span:last-child:not(.filter-icon){background:#f0ca7c;color:#102022}
