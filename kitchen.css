@@ -1,0 +1,511 @@
+/* Kitchen tools: step cooking timers, shopping list & 7-day meal planner («Крошка»).
+   Harmonized with Classic, Halloween & Winter themes; lightweight for smooth Android scrolling. */
+
+/* Quick inline access strip right under hero on mobile & desktop */
+.kitchen-quick-bar{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:0 0 18px;
+  flex-wrap:wrap;
+}
+.kitchen-quick-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:40px;
+  padding:0 14px;
+  border-radius:11px;
+  border:1px solid var(--line);
+  background:var(--mint);
+  color:var(--ink);
+  font-size:12.5px;
+  font-weight:500;
+  transition:border-color .15s ease, background .15s ease;
+}
+.kitchen-quick-btn:hover{border-color:var(--control-line)}
+.kitchen-quick-btn svg{width:16px;height:16px;color:var(--green)}
+.kitchen-badge{
+  min-width:19px;
+  height:19px;
+  padding:0 6px;
+  border-radius:999px;
+  background:var(--green);
+  color:#fff;
+  font-size:10.5px;
+  font-weight:700;
+  display:inline-grid;
+  place-items:center;
+}
+.kitchen-badge[hidden]{display:none!important}
+[data-theme=winter] .kitchen-quick-btn{
+  border-color:rgba(208,233,252,.36);
+  background:rgba(16,34,40,.84);
+  color:#f5ede0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 4px 14px rgba(2,9,11,.24);
+}
+[data-theme=winter] .kitchen-quick-btn:hover{border-color:#f0ca7c}
+[data-theme=winter] .kitchen-badge{background:#f0ca7c;color:#102022}
+[data-theme=halloween] .kitchen-badge{background:#e4ad69;color:#241a28}
+
+/* Clickable timer chips embedded right under recipe steps */
+.step-timers{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:8px;
+}
+.step-timer-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-height:32px;
+  padding:4px 11px;
+  border-radius:999px;
+  border:1px solid var(--control-line);
+  background:var(--mint);
+  color:var(--green);
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+  transition:background .15s ease, border-color .15s ease, transform .12s ease;
+}
+.step-timer-chip:hover{transform:translateY(-1px);border-color:var(--green)}
+.step-timer-chip svg{width:14px;height:14px}
+.step-timer-chip.is-cooking{
+  min-height:40px;
+  padding:6px 15px;
+  font-size:14px;
+  margin-top:14px;
+}
+/* Active timer summary strip shown right inside cooking mode */
+.cooking-active-timers{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:0 0 12px;
+}
+.cooking-active-timers .timer-pill{
+  width:100%;
+  border-radius:12px;
+  padding:7px 10px 7px 12px;
+}
+[data-theme=winter] .step-timer-chip{
+  background:rgba(240,202,124,.14);
+  border-color:rgba(240,202,124,.48);
+  color:#fae0a0;
+}
+[data-theme=winter] .step-timer-chip:hover{background:rgba(240,202,124,.24)}
+[data-theme=halloween] .step-timer-chip{
+  background:rgba(228,173,105,.14);
+  border-color:#c89359;
+  color:#f5d5a8;
+}
+
+/* Floating live timers dock (persists across dialogs & browsing) */
+.kitchen-timer-dock{
+  position:fixed;
+  left:256px;
+  bottom:20px;
+  z-index:45;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  max-width:300px;
+  pointer-events:none;
+}
+.timer-pill{
+  pointer-events:auto;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:8px 10px 8px 13px;
+  border-radius:16px;
+  border:1px solid var(--control-line);
+  background:rgba(251,252,249,.95);
+  box-shadow:0 10px 28px rgba(18,30,22,.22);
+  color:var(--ink);
+}
+.timer-pill.is-done{
+  border-color:#e06a60;
+  animation:timer-ring .7s ease-in-out infinite alternate;
+}
+@keyframes timer-ring{
+  from{transform:scale(1);box-shadow:0 8px 24px rgba(224,106,96,.35)}
+  to{transform:scale(1.03);box-shadow:0 12px 32px rgba(224,106,96,.6)}
+}
+.timer-pill-info{min-width:0;flex:1}
+.timer-pill-label{
+  display:block;
+  font-size:10.5px;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:130px;
+}
+.timer-pill-time{
+  font:700 17px/1.15 ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:var(--green);
+  letter-spacing:.3px;
+}
+.timer-pill.is-done .timer-pill-time{color:var(--error)}
+.timer-pill-btn{
+  min-width:30px;
+  height:30px;
+  padding:0 7px;
+  border-radius:9px;
+  border:1px solid var(--line);
+  background:var(--mint);
+  color:var(--ink);
+  font-size:11.5px;
+  font-weight:600;
+  display:grid;
+  place-items:center;
+}
+[data-theme=winter] .timer-pill{
+  border-color:rgba(218,240,255,.42);
+  background:rgba(13,29,34,.94);
+  color:#faf3e6;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 12px 32px rgba(0,6,10,.58);
+}
+[data-theme=winter] .timer-pill-label{color:#bbd0cb}
+[data-theme=winter] .timer-pill-time{color:#fae0a0}
+[data-theme=winter] .timer-pill-btn{background:#183238;border-color:rgba(208,233,252,.28);color:#f5ede0}
+[data-theme=halloween] .timer-pill{background:rgba(36,26,40,.95);color:#f5ebdb;border-color:#b3865e}
+[data-theme=halloween] .timer-pill-time{color:#f0c489}
+@media(max-width:680px){
+  .kitchen-timer-dock{
+    left:12px;
+    right:12px;
+    bottom:calc(78px + env(safe-area-inset-bottom));
+    max-width:none;
+  }
+  .timer-pill-label{max-width:150px}
+}
+
+/* Shared dialog chrome for Shopping List & Weekly Meal Planner */
+.kitchen-dialog{
+  width:min(760px, calc(100vw - 28px));
+  max-height:min(860px, calc(100dvh - 32px));
+  padding:0;
+  border-radius:22px;
+  overflow:hidden;
+}
+.kitchen-dialog[open]{display:flex;flex-direction:column}
+.kitchen-dialog.planner-dialog{width:min(980px, calc(100vw - 28px))}
+.kitchen-dialog-body{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:18px 24px 24px;
+}
+
+/* Shopping List */
+.shop-add-form{
+  display:flex;
+  gap:8px;
+  margin-bottom:16px;
+}
+.shop-add-form input{
+  flex:1;
+  min-width:0;
+  height:44px;
+  padding:0 13px;
+  border-radius:11px;
+  border:1px solid var(--control-line);
+  background:var(--paper);
+  color:var(--ink);
+  font-size:14px;
+}
+.shop-summary-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:12px;
+  font-size:12px;
+  color:var(--muted);
+  flex-wrap:wrap;
+}
+.shop-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.shop-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px 12px;
+  border-radius:12px;
+  border:1px solid var(--line);
+  background:var(--mint);
+}
+.shop-row.is-checked{opacity:.56}
+.shop-toggle{
+  flex:1;
+  min-width:0;
+  border:0;
+  background:transparent;
+  padding:0;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  text-align:left;
+  color:var(--ink);
+}
+.shop-check{
+  width:22px;
+  height:22px;
+  border-radius:7px;
+  border:1.8px solid var(--control-line);
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+  color:transparent;
+}
+.shop-row.is-checked .shop-check{
+  background:var(--green);
+  border-color:var(--green);
+  color:#fff;
+}
+.shop-check svg{width:14px;height:14px}
+.shop-text{min-width:0;flex:1}
+.shop-name{display:block;font-size:14px;font-weight:500;line-height:1.3}
+.shop-row.is-checked .shop-name{text-decoration:line-through}
+.shop-meta{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.shop-qty{
+  font-size:13px;
+  font-weight:600;
+  color:var(--green);
+  white-space:nowrap;
+}
+.shop-del{
+  width:30px;
+  height:30px;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:var(--muted);
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+}
+.shop-del:hover{color:var(--error);background:rgba(163,43,39,.1)}
+.shop-del svg{width:15px;height:15px}
+.kitchen-empty{
+  text-align:center;
+  padding:36px 20px;
+  color:var(--muted);
+  font-size:13.5px;
+  line-height:1.55;
+}
+.kitchen-empty strong{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+.kitchen-dialog-footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:12px 24px;
+  border-top:1px solid var(--line);
+  background:var(--paper);
+  flex-wrap:wrap;
+}
+.kitchen-footer-group{display:flex;gap:8px;flex-wrap:wrap}
+
+/* 7-day Weekly Meal Planner */
+.planner-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));
+  gap:12px;
+}
+.planner-day{
+  border-radius:14px;
+  border:1px solid var(--line);
+  background:var(--mint);
+  padding:12px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.planner-day.is-today{border-color:var(--green)}
+.planner-day-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:13px;
+  font-weight:700;
+  color:var(--ink);
+  padding-bottom:6px;
+  border-bottom:1px solid var(--line);
+}
+.planner-today-tag{
+  font-size:10px;
+  font-weight:600;
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--green);
+  color:#fff;
+}
+.planner-slot{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.planner-slot-label{
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  color:var(--muted);
+  font-weight:600;
+}
+.planner-slot-empty{
+  width:100%;
+  min-height:36px;
+  border:1px dashed var(--control-line);
+  border-radius:9px;
+  background:transparent;
+  color:var(--muted);
+  font-size:12px;
+  text-align:left;
+  padding:0 10px;
+}
+.planner-slot-empty:hover{color:var(--ink);border-color:var(--green)}
+.planner-slot-filled{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:7px 9px;
+  border-radius:9px;
+  border:1px solid var(--line);
+  background:var(--paper);
+}
+.planner-slot-open{
+  flex:1;
+  min-width:0;
+  border:0;
+  background:transparent;
+  padding:0;
+  text-align:left;
+  color:var(--ink);
+  font-size:12.5px;
+  font-weight:500;
+  line-height:1.25;
+}
+.planner-slot-open small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;font-weight:400}
+.planner-slot-del{
+  width:24px;
+  height:24px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:var(--muted);
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+}
+.planner-slot-del:hover{color:var(--error)}
+.planner-slot-del svg{width:13px;height:13px}
+
+/* Planner recipe picker overlay inside dialog */
+.planner-picker{
+  position:sticky;
+  top:0;
+  z-index:4;
+  margin-bottom:14px;
+  padding:14px;
+  border-radius:14px;
+  border:1px solid var(--control-line);
+  background:var(--paper);
+  box-shadow:0 10px 28px rgba(0,0,0,.18);
+}
+.planner-picker-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:10px;
+}
+.planner-picker-head strong{font-size:13.5px}
+.planner-picker input{
+  width:100%;
+  height:40px;
+  padding:0 12px;
+  border-radius:9px;
+  border:1px solid var(--control-line);
+  background:var(--mint);
+  color:var(--ink);
+  margin-bottom:10px;
+  font-size:14px;
+}
+.planner-picker-list{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));
+  gap:6px;
+  max-height:210px;
+  overflow-y:auto;
+}
+.planner-pick-item{
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--mint);
+  color:var(--ink);
+  padding:8px 10px;
+  text-align:left;
+  font-size:12.5px;
+  font-weight:500;
+}
+.planner-pick-item small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;font-weight:400}
+.planner-pick-item:hover{border-color:var(--green)}
+
+/* Winter theme parity */
+[data-theme=winter] .shop-row,
+[data-theme=winter] .planner-day{
+  background:rgba(16,34,40,.84);
+  border-color:rgba(208,233,252,.22);
+}
+[data-theme=winter] .planner-day.is-today{border-color:rgba(240,202,124,.65)}
+[data-theme=winter] .planner-today-tag{background:#f0ca7c;color:#102022}
+[data-theme=winter] .planner-slot-filled{background:#0e2024;border-color:rgba(208,233,252,.22)}
+[data-theme=winter] .shop-qty{color:#f5d590}
+[data-theme=winter] .shop-row.is-checked .shop-check{background:#f0ca7c;border-color:#f0ca7c;color:#102022}
+[data-theme=winter] .kitchen-dialog-footer{background:#10242a;border-color:rgba(208,233,252,.18)}
+[data-theme=winter] .planner-picker{background:#10242a;border-color:rgba(240,202,124,.45)}
+[data-theme=winter] .planner-picker input,
+[data-theme=winter] .shop-add-form input{background:#0c1a1d;border-color:rgba(208,233,252,.36);color:#faf3e6}
+[data-theme=winter] .planner-pick-item{background:#142b31;border-color:rgba(208,233,252,.2)}
+[data-theme=winter] .planner-pick-item:hover{border-color:#f0ca7c}
+[data-theme=winter] .kitchen-empty strong{color:#faf3e6}
+
+/* Halloween parity */
+[data-theme=halloween] .shop-row,
+[data-theme=halloween] .planner-day{background:#2d2131;border-color:#533b4d}
+[data-theme=halloween] .planner-slot-filled{background:#231926;border-color:#533b4d}
+[data-theme=halloween] .planner-today-tag{background:#e4ad69;color:#241a28}
+[data-theme=halloween] .shop-qty{color:#e7bc86}
+[data-theme=halloween] .shop-row.is-checked .shop-check{background:#e4ad69;border-color:#e4ad69;color:#241a28}
+[data-theme=halloween] .kitchen-dialog-footer,[data-theme=halloween] .planner-picker{background:#2b1f2f;border-color:#533b4d}
+
+@media(max-width:680px){
+  .kitchen-dialog,.kitchen-dialog.planner-dialog{
+    width:100vw;
+    max-width:100vw;
+    height:100dvh;
+    max-height:100dvh;
+    border-radius:0;
+    margin:0;
+  }
+  .kitchen-dialog-body{padding:14px 14px 20px}
+  .kitchen-dialog-footer{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .planner-grid{grid-template-columns:1fr}
+  .kitchen-quick-bar{margin:0 0 14px;gap:8px}
+  .kitchen-quick-btn{flex:1;justify-content:center;font-size:12px;padding:0 10px}
+}
+@media print{
+  .kitchen-quick-bar,.kitchen-timer-dock,.step-timers{display:none!important}
+}
