@@ -636,7 +636,7 @@ function renderRecipeDetail(r) {
     if (!found.length) return '';
     return `<div class="step-timers">${found.map(t => `<button type="button" class="step-timer-chip" data-start-timer="${t.seconds}" data-timer-label="${escapeHTML(r.title + ' · шаг ' + (idx + 1))}">${icon('timer')}Таймер ${escapeHTML(t.label)}</button>`).join('')}</div>`;
   };
-  $('#recipe-detail').innerHTML = `<div class="detail-photo ${r.recipeKind&&r.recipeKind!=='dish'?'drink-detail-photo':''}">${photo(r.image,r.title,'eager',r.recipeKind)}<button class="icon-button close-dialog" aria-label="Закрыть">${icon('close')}</button></div><div class="detail-body"><div class="detail-heading"><h2 id="recipe-title" tabindex="-1" autofocus>${escapeHTML(r.title)}</h2>${favoriteButton(r)}</div>${r.shelf==='trial'?'<p class="trial-detail-note">Блюдо на пробу · ещё не в основной книге</p>':''}<div class="detail-categories">${[r.meal,r.size,r.macro,r.meat,...(r.isPreparation?['Заготовка']:[]),...(r.recipeKind==='cocktail'?['Алкогольный коктейль']:r.recipeKind==='mocktail'?['Безалкогольный коктейль']:[])].map(tag => `<span class="recipe-tag ${tag === r.macro ? macroClass(r.macro) : ''}">${escapeHTML(tag)}</span>`).join('')}</div><p class="detail-methods"><span>Способ приготовления</span><strong>${escapeHTML(recipeMethods(r).join(' · ')||'Не указан')}</strong></p>${recipeEquipment(r).length?`<p class="detail-methods"><span>Инвентарь</span><strong>${escapeHTML(recipeEquipment(r).join(' · '))}</strong></p>`:''}<div class="detail-stats"><span>${icon('clock')}${format(r.time)} мин</span><span class="serving-stepper">${icon('bowl')}<button type="button" class="serving-btn" data-serving-delta="-1" aria-label="Меньше порций" ${currentServings<=1?'disabled':''}>−</button><span aria-live="polite">Порций: ${format(currentServings)}</span><button type="button" class="serving-btn" data-serving-delta="1" aria-label="Больше порций" ${currentServings>=100?'disabled':''}>+</button>${scaled?`<button type="button" class="serving-reset" data-serving-reset>Исходно: ${format(r.servings)}</button>`:''}</span></div><div class="detail-utility-actions">${steps.length?`<button type="button" class="button" data-start-cooking>${icon('play')}Готовить по шагам</button>`:''}<button type="button" class="button" data-add-to-shopping>${icon('cart')}В покупки</button><button type="button" class="button" data-print-recipe>${icon('print')}Печать</button></div><div class="detail-section-head"><h3>Ингредиенты</h3>${hasChecks?`<button type="button" class="checklist-reset" data-reset-checks>Сбросить отметки</button>`:''}</div><ul class="detail-ingredients">${r.ingredients.map((i, idx) => `<li class="has-check"><button type="button" class="check-ingredient-btn" data-check-ingredient="${idx}" aria-pressed="${checkedIngredients.has(idx)}"><span class="check-ingredient-main"><span class="check-box" aria-hidden="true">${icon('check')}</span><span class="check-label">${escapeHTML(i.name)}</span></span><span class="check-qty">${escapeHTML(formatScaledAmount(i.amount, i.unit, factor))} ${escapeHTML(i.unit)}</span></button></li>`).join('')}</ul><h3>Готовим с удовольствием</h3><ol class="detail-steps">${steps.map((s, idx) => `<li class="has-check"><button type="button" class="check-step-btn" data-check-step="${idx}" aria-pressed="${checkedSteps.has(idx)}"><span class="check-box" aria-hidden="true">${icon('check')}</span><span class="check-step-text">${escapeHTML(s)}</span></button>${renderStepTimerChips(s, idx)}</li>`).join('')}</ol><h3>На 100 г готового блюда</h3><div class="detail-nutrition">${[['calories','ккал'],['protein','белки, г'],['fat','жиры, г'],['carbs','углеводы, г']].map(([key,label]) => `<div><strong>${format(r[key])}</strong><span>${label}</span></div>`).join('')}</div><p class="field-hint" style="margin-top:12px">Значения указаны автором рецепта, автоматически не рассчитываются.</p>${sourceNote(r)}</div><div class="dialog-footer"><button class="detail-delete" ${r.shelf==='trial'?'data-delete-trial':'data-delete'}="${escapeHTML(r.id)}">${r.shelf==='trial'?'Убрать из списка':'Удалить рецепт'}</button><button class="button ${r.shelf==='trial'?'':'primary'}" data-edit="${escapeHTML(r.id)}">${icon('edit')}Редактировать</button>${r.shelf==='trial'?`<button class="button primary" data-promote-trial="${escapeHTML(r.id)}">В книгу рецептов</button>`:''}</div>`;
+  $('#recipe-detail').innerHTML = `<div class="recipe-mobile-bar"><button type="button" class="recipe-mobile-back close-dialog" aria-label="Назад к рецептам">${icon('back')}<span>Рецепты</span></button><span class="recipe-mobile-bar-title">${escapeHTML(r.title)}</span><button type="button" class="icon-button close-dialog recipe-mobile-x" aria-label="Закрыть">${icon('close')}</button></div><div class="detail-photo ${r.recipeKind&&r.recipeKind!=='dish'?'drink-detail-photo':''}">${photo(r.image,r.title,'eager',r.recipeKind)}<button class="icon-button close-dialog" aria-label="Закрыть">${icon('close')}</button></div><div class="detail-body"><div class="detail-heading"><h2 id="recipe-title" tabindex="-1" autofocus>${escapeHTML(r.title)}</h2>${favoriteButton(r)}</div>${r.shelf==='trial'?'<p class="trial-detail-note">Блюдо на пробу · ещё не в основной книге</p>':''}<div class="detail-categories">${[r.meal,r.size,r.macro,r.meat,...(r.isPreparation?['Заготовка']:[]),...(r.recipeKind==='cocktail'?['Алкогольный коктейль']:r.recipeKind==='mocktail'?['Безалкогольный коктейль']:[])].map(tag => `<span class="recipe-tag ${tag === r.macro ? macroClass(r.macro) : ''}">${escapeHTML(tag)}</span>`).join('')}</div><p class="detail-methods"><span>Способ приготовления</span><strong>${escapeHTML(recipeMethods(r).join(' · ')||'Не указан')}</strong></p>${recipeEquipment(r).length?`<p class="detail-methods"><span>Инвентарь</span><strong>${escapeHTML(recipeEquipment(r).join(' · '))}</strong></p>`:''}<div class="detail-stats"><span>${icon('clock')}${format(r.time)} мин</span><span class="serving-stepper">${icon('bowl')}<button type="button" class="serving-btn" data-serving-delta="-1" aria-label="Меньше порций" ${currentServings<=1?'disabled':''}>−</button><span aria-live="polite">Порций: ${format(currentServings)}</span><button type="button" class="serving-btn" data-serving-delta="1" aria-label="Больше порций" ${currentServings>=100?'disabled':''}>+</button>${scaled?`<button type="button" class="serving-reset" data-serving-reset>Исходно: ${format(r.servings)}</button>`:''}</span></div><div class="detail-utility-actions">${steps.length?`<button type="button" class="button" data-start-cooking>${icon('play')}Готовить по шагам</button>`:''}<button type="button" class="button" data-add-to-shopping>${icon('cart')}В покупки</button><button type="button" class="button" data-print-recipe>${icon('print')}Печать</button></div><div class="detail-section-head"><h3>Ингредиенты</h3>${hasChecks?`<button type="button" class="checklist-reset" data-reset-checks>Сбросить отметки</button>`:''}</div><ul class="detail-ingredients">${r.ingredients.map((i, idx) => `<li class="has-check"><button type="button" class="check-ingredient-btn" data-check-ingredient="${idx}" aria-pressed="${checkedIngredients.has(idx)}"><span class="check-ingredient-main"><span class="check-box" aria-hidden="true">${icon('check')}</span><span class="check-label">${escapeHTML(i.name)}</span></span><span class="check-qty">${escapeHTML(formatScaledAmount(i.amount, i.unit, factor))} ${escapeHTML(i.unit)}</span></button></li>`).join('')}</ul><h3>Готовим с удовольствием</h3><ol class="detail-steps">${steps.map((s, idx) => `<li class="has-check"><button type="button" class="check-step-btn" data-check-step="${idx}" aria-pressed="${checkedSteps.has(idx)}"><span class="check-box" aria-hidden="true">${icon('check')}</span><span class="check-step-text">${escapeHTML(s)}</span></button>${renderStepTimerChips(s, idx)}</li>`).join('')}</ol><h3>На 100 г готового блюда</h3><div class="detail-nutrition">${[['calories','ккал'],['protein','белки, г'],['fat','жиры, г'],['carbs','углеводы, г']].map(([key,label]) => `<div><strong>${format(r[key])}</strong><span>${label}</span></div>`).join('')}</div><p class="field-hint" style="margin-top:12px">Значения указаны автором рецепта, автоматически не рассчитываются.</p>${sourceNote(r)}</div><div class="dialog-footer"><button class="detail-delete" ${r.shelf==='trial'?'data-delete-trial':'data-delete'}="${escapeHTML(r.id)}">${r.shelf==='trial'?'Убрать из списка':'Удалить рецепт'}</button><button class="button ${r.shelf==='trial'?'':'primary'}" data-edit="${escapeHTML(r.id)}">${icon('edit')}Редактировать</button>${r.shelf==='trial'?`<button class="button primary" data-promote-trial="${escapeHTML(r.id)}">В книгу рецептов</button>`:''}</div>`;
 }
 function showRecipe(id) {
   const r = recipes.find(r => r.id === id); if (!r) return;
@@ -1199,13 +1199,7 @@ $('#auth-form').addEventListener('submit',async event=>{
   const password=$('#family-password').value;
   if(authState.needsSetup&&password!==$('#confirm-password').value){$('#auth-error').textContent='Пароли не совпадают.';return;}
   $('#auth-submit').disabled=true;
-  try {await api(authState.needsSetup?'/api/setup':'/api/login',{method:'POST',body:JSON.stringify({password})});$('#auth-form').reset();window.__kroshkaKitchenHost = {
-  getRecipes: () => recipes,
-  getRecipeById: id => recipes.find(r => r.id === id) || null,
-  openRecipe: id => showRecipe(id),
-  toast,
-};
-await connect();}
+  try {await api(authState.needsSetup?'/api/setup':'/api/login',{method:'POST',body:JSON.stringify({password})});$('#auth-form').reset();await connect();}
   catch(error){$('#auth-error').textContent=error.message;}
   finally{$('#auth-submit').disabled=false;}
 });
@@ -1508,7 +1502,83 @@ if('serviceWorker' in navigator&&window.isSecureContext){
     setInterval(()=>{ if(!document.hidden)reg.update().catch(()=>{}); },15*60*1000);
   }).catch(()=>{});
 }
-window.__kroshkaKitchenHost = {
+  // Unified Back / Android edge-swipe handler (used by Capacitor MainActivity & popstate).
+  const openDialogStack = [];
+  let backGuardActive = false;
+  let historyPushed = false;
+  let ignoringPop = false;
+  function trackDialogState(dialog) {
+    const idx = openDialogStack.indexOf(dialog);
+    if (dialog.open && idx === -1) openDialogStack.push(dialog);
+    else if (!dialog.open && idx !== -1) openDialogStack.splice(idx, 1);
+    const anyOpen = openDialogStack.length > 0 || Boolean(document.querySelector('dialog[open]'));
+    if (anyOpen && !historyPushed && !ignoringPop) {
+      historyPushed = true;
+      try { history.pushState({ kroshkaModal: true }, ''); } catch {}
+    } else if (!anyOpen) {
+      historyPushed = false;
+    }
+  }
+  const dialogObserver = new MutationObserver(mutations => {
+    for (const m of mutations) {
+      if (m.type === 'attributes' && m.attributeName === 'open' && m.target instanceof HTMLDialogElement) {
+        trackDialogState(m.target);
+      }
+    }
+  });
+  $$('dialog').forEach(d => dialogObserver.observe(d, { attributes: true, attributeFilter: ['open'] }));
+  const bodyDialogObserver = new MutationObserver(mutations => {
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (node instanceof HTMLDialogElement) {
+          dialogObserver.observe(node, { attributes: true, attributeFilter: ['open'] });
+          if (node.open) trackDialogState(node);
+        }
+      }
+    }
+  });
+  bodyDialogObserver.observe(document.body, { childList: true });
+  window.__kroshkaHandleBack = () => {
+    if (backGuardActive) return true;
+    backGuardActive = true;
+    try {
+      const glassPicker = document.getElementById('glass-select-dialog');
+      if (glassPicker?.open) { glassPicker.close(); return true; }
+      if ($('#recipe-dialog').open && cookingMode && viewedRecipe) {
+        cookingMode = false;
+        releaseWakeLock();
+        renderRecipeDetail(viewedRecipe);
+        updateRecipeSyncNotice();
+        return true;
+      }
+      const pickerWrap = document.getElementById('planner-picker-wrap');
+      if ($('#planner-dialog')?.open && pickerWrap && !pickerWrap.hidden) {
+        pickerWrap.hidden = true;
+        return true;
+      }
+      const top = [...openDialogStack].reverse().find(d => d.open) || $$('dialog[open]').at(-1);
+      if (top) {
+        if (top.id === 'editor-dialog') closeEditor();
+        else top.close();
+        return true;
+      }
+      return false;
+    } finally {
+      setTimeout(() => { backGuardActive = false; }, 60);
+    }
+  };
+  window.addEventListener('popstate', () => {
+    ignoringPop = true;
+    const handled = window.__kroshkaHandleBack();
+    if (handled && document.querySelector('dialog[open]')) {
+      historyPushed = true;
+      try { history.pushState({ kroshkaModal: true }, ''); } catch {}
+    } else {
+      historyPushed = false;
+    }
+    setTimeout(() => { ignoringPop = false; }, 0);
+  });
+  window.__kroshkaKitchenHost = {
   getRecipes: () => recipes,
   getRecipeById: id => recipes.find(r => r.id === id) || null,
   openRecipe: id => showRecipe(id),

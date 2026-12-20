@@ -398,7 +398,7 @@
   }
   .mobile-brand .brand-lockup{width:118px;margin-top:4px}
   .topbar-actions{gap:8px;margin-left:auto}
-  #open-connection{display:none!important}
+  #open-connection,#install-button,#install-app{display:none!important}
   .topbar-actions .theme-toggle{width:36px;min-height:36px;border-radius:10px}
   .topbar-actions #logout{font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;min-height:36px}
 
@@ -489,6 +489,148 @@
   .catalog-save-actions .button{flex:1;min-width:0;min-height:42px!important;padding:0 10px!important;font-size:11.5px!important;white-space:nowrap!important}
   .catalog-save-actions .button svg{display:none}
 }
+
+/* Sticky native-like top navigation bar inside mobile #recipe-dialog */
+.recipe-mobile-bar{display:none}
+@media(max-width:680px){
+  /* Respect iOS notch / Dynamic Island & Android safe areas */
+  .topbar{
+    height:auto!important;
+    min-height:calc(64px + env(safe-area-inset-top))!important;
+    padding:calc(6px + env(safe-area-inset-top)) 16px 6px!important;
+  }
+  .recipe-dialog,
+  #recipe-dialog{
+    position:fixed;
+    inset:0;
+    margin:0;
+    width:100vw;
+    max-width:100vw;
+    height:100dvh;
+    max-height:100dvh;
+    border:0!important;
+    border-radius:0!important;
+    padding:0;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  #recipe-dialog .detail-photo>.close-dialog{display:none!important}
+  .recipe-mobile-bar{
+    position:sticky;
+    top:0;
+    z-index:12;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-height:calc(52px + env(safe-area-inset-top));
+    padding:calc(6px + env(safe-area-inset-top)) 12px 6px;
+    background:rgba(251,252,249,.94);
+    border-bottom:1px solid var(--line);
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+  }
+  .recipe-mobile-back{
+    display:inline-flex;
+    align-items:center;
+    gap:3px;
+    min-height:38px;
+    padding:0 10px 0 6px;
+    border:0;
+    border-radius:10px;
+    background:transparent;
+    color:var(--green);
+    font-size:15px;
+    font-weight:600;
+    flex-shrink:0;
+  }
+  .recipe-mobile-back svg{width:20px;height:20px}
+  .recipe-mobile-bar-title{
+    flex:1;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:14px;
+    font-weight:600;
+    color:var(--ink);
+    text-align:center;
+  }
+  .recipe-mobile-x{
+    width:36px!important;
+    height:36px!important;
+    min-height:36px!important;
+    flex-shrink:0;
+  }
+  #recipe-dialog .detail-body{
+    padding:20px 18px 28px!important;
+  }
+  #recipe-dialog .dialog-footer{
+    position:sticky;
+    bottom:0;
+    z-index:10;
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom))!important;
+    background:rgba(251,252,249,.95);
+    border-top:1px solid var(--line);
+  }
+  #recipe-dialog .cooking-mode{
+    padding:0 16px calc(24px + env(safe-area-inset-bottom))!important;
+  }
+  #recipe-dialog .cooking-mode-header{
+    position:sticky;
+    top:0;
+    z-index:10;
+    margin:0 -16px;
+    padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+  }
+  .catalog-heading{
+    padding:calc(12px + env(safe-area-inset-top)) 16px 12px!important;
+  }
+  .editor-heading{
+    height:auto!important;
+    min-height:calc(88px + env(safe-area-inset-top))!important;
+    padding:calc(14px + env(safe-area-inset-top)) 16px 12px!important;
+  }
+  .editor-navigation{
+    top:0!important;
+  }
+  .catalog-dialog,
+  .editor-dialog{
+    border:0!important;
+    border-radius:0!important;
+  }
+  .theme-dialog,.connection-dialog{
+    border-radius:22px!important;
+  }
+  [data-theme=winter] .recipe-mobile-bar,
+  [data-theme=winter] #recipe-dialog .dialog-footer,
+  [data-theme=winter] #recipe-dialog .cooking-mode-header{
+    background:#0e1e24!important;
+    border-color:rgba(208,233,252,.18)!important;
+  }
+  [data-theme=winter] .recipe-mobile-back{color:#fae0a0}
+  [data-theme=winter] .recipe-mobile-bar-title{color:#faf3e6}
+  [data-theme=winter] .check-label,
+  [data-theme=winter] .detail-ingredients li{color:#e7f0ed!important}
+  [data-theme=winter] .check-box{border-color:rgba(208,233,252,.45)}
+  [data-theme=winter] .detail-stats,
+  [data-theme=winter] .detail-methods strong{color:#f5ede0}
+  [data-theme=halloween] .recipe-mobile-bar,
+  [data-theme=halloween] #recipe-dialog .dialog-footer,
+  [data-theme=halloween] #recipe-dialog .cooking-mode-header{
+    background:rgba(36,26,40,.96)!important;
+    border-color:#533b4d!important;
+  }
+  [data-theme=halloween] .recipe-mobile-back{color:#f5d5a8}
+  .detail-photo{height:240px!important}
+  .detail-utility-actions{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+  .detail-utility-actions .button{min-width:0;padding:0 10px;font-size:12px}
+  .detail-utility-actions .button[data-print-recipe]{font-size:0;padding:0 12px;min-width:44px}
+  .detail-utility-actions .button[data-print-recipe] svg{margin:0;width:18px;height:18px}
+  .search-box input::placeholder{font-size:13.5px}
+}
+@media print{.recipe-mobile-bar{display:none!important}}
 
 /* In-app update notification pill (appears when a fresh sw.js is waiting) */
 .update-banner{

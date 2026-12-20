@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f7f9f5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -15,15 +15,15 @@
   <link rel="stylesheet" href="style.css?v=opt-1">
   <link rel="stylesheet" href="halloween.css?v=winter-2">
   <link rel="stylesheet" href="catalog.css?v=winter-2">
-  <link rel="stylesheet" href="polish.css?v=upd-1">
+  <link rel="stylesheet" href="polish.css?v=nat-2">
   <link rel="stylesheet" href="winter.css?v=opt-2">
   <link rel="stylesheet" href="editor.css?v=ed-4">
-  <link rel="stylesheet" href="kitchen.css?v=k-2">
+  <link rel="stylesheet" href="kitchen.css?v=k-3">
   <script src="theme.js?v=opt-1"></script>
   <script src="winter-snow.js?v=winter-13" defer></script>
   <script src="glass-select.js?v=lg-2" defer></script>
   <script src="kitchen.js?v=k-1" defer></script>
-  <script src="app.js?v=k-1" defer></script>
+  <script src="app.js?v=nat-1" defer></script>
 </head>
 <body>
   <div class="winter-snow" aria-hidden="true"></div>
@@ -37,6 +37,7 @@
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
 
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Zm0 0v15"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14Z"/></symbol>
@@ -82,7 +83,7 @@
       <section class="recipe-section" aria-labelledby="collection-title">
         <div class="kitchen-quick-bar"><button type="button" class="kitchen-quick-btn" data-open-shopping><svg><use href="#i-cart"/></svg><span>Список покупок</span><span class="kitchen-badge" data-shopping-count hidden>0</span></button><button type="button" class="kitchen-quick-btn" data-open-planner><svg><use href="#i-calendar"/></svg><span>Меню на неделю</span><span class="kitchen-badge" data-planner-count hidden>0</span></button></div>
         <div class="collection-heading"><h2 id="collection-title">Все рецепты <span id="result-count">8</span></h2><span class="collection-hint">Маленькая коллекция больших удовольствий</span></div>
-        <div class="search-row"><div class="search-box"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="Название или ингредиенты: чечевица и лук" aria-label="Поиск по названию или ингредиентам"><kbd>/</kbd></div><button id="filter-toggle" aria-controls="filters" class="button filter-button" aria-expanded="false"><span class="filter-icon">☷</span>Фильтры<span id="filter-count" hidden>0</span></button></div>
+        <div class="search-row"><div class="search-box"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="Блюдо или продукт…" aria-label="Поиск по названию или ингредиентам"><kbd>/</kbd></div><button id="filter-toggle" aria-controls="filters" class="button filter-button" aria-expanded="false"><span class="filter-icon">☷</span>Фильтры<span id="filter-count" hidden>0</span></button></div>
         <div class="filters" id="filters" hidden><label>Приём пищи<select id="filter-meal"><option value="">Любой</option><option>Завтрак</option><option>Обед</option><option>Ужин</option><option>Перекус</option><option>Напиток</option></select></label><label>Тип блюда<select id="filter-size"><option value="">Любое блюдо</option><option>Лёгкое</option><option>Полноценное</option></select></label><label>Акцент в питании<select id="filter-macro"><option value="">Любой</option><option>Белковое</option><option>Углеводное</option><option>Жирное</option><option>Не указан</option></select></label><label>Мясо<select id="filter-meat"><option value="">Все варианты</option><option>Без мяса</option><option>С мясом</option></select></label><label>Способ приготовления<select id="filter-cooking-method"><option value="">Любой способ</option><option>Варить</option><option>Жарить</option><option>Запекать</option><option>Тушить</option><option>Готовить на пару</option><option>В аэрогриле</option><option>Без нагрева</option><option value="unassigned">Не указан</option></select></label><label>Инвентарь<select id="filter-equipment"><option value="">Любой</option><option>Блендер</option><option>Венчик</option><option>Миксер</option><option>Тёрка</option><option>Сито</option><option>Кухонные весы</option></select></label><label>Заготовки<select id="filter-preparation"><option value="">Все блюда</option><option value="yes">Только заготовки</option><option value="no">Без заготовок</option></select></label><button class="reset-button" id="reset-filters">Сбросить</button></div>
         <div class="collection-toolbar"><div class="chips" aria-label="Быстрые фильтры"><button class="chip active" data-quick="all">Все рецепты</button><button class="chip" data-quick="fast"><svg><use href="#i-clock"/></svg>До 30 минут</button><button class="chip" data-quick="vegetarian"><svg><use href="#i-leaf"/></svg>Без мяса</button><button class="chip" data-quick="protein">Больше белка</button><button class="chip" data-quick="preparation">Заготовки</button></div><div class="sort-view"><label class="sort-label"><span>Сначала</span><select id="sort" aria-label="Сортировка"><option value="newest">новые</option><option value="time">быстрые</option><option value="protein">больше белка / 100 г</option><option value="fat">больше жиров / 100 г</option><option value="carbs">больше углеводов / 100 г</option></select></label><div class="view-switch" aria-label="Вид рецептов"><button class="active" id="grid-view" aria-label="Плитка" aria-pressed="true"><svg><use href="#i-grid"/></svg></button><button id="list-view" aria-label="Список" aria-pressed="false"><svg><use href="#i-list"/></svg></button></div></div></div>
         <div id="recipe-grid" class="recipe-grid"></div><div class="empty-state" id="empty-state" hidden><svg><use href="#i-book"/></svg><h3 id="empty-title">Здесь начинается что-то вкусное</h3><p id="empty-message">Добавьте свой первый рецепт.</p><div class="empty-actions"><button class="button primary" id="empty-add">Добавить рецепт</button><button class="button" id="empty-action">Сбросить фильтры</button></div></div>
