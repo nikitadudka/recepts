@@ -1,12 +1,16 @@
 {
+  "id": "/",
   "name": "Крошка — семейная книга рецептов",
   "short_name": "Крошка",
+  "description": "Личная и семейная книга рецептов: поиск по ингредиентам, пересчёт порций, пошаговый режим готовки и каталог идей.",
   "lang": "ru",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#fbfcf9",
   "theme_color": "#f7f9f5",
+  "categories": ["food", "lifestyle"],
   "icons": [
     {
       "src": "/assets/icon-192.png",
@@ -19,6 +23,26 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Добавить рецепт",
+      "short_name": "Новый",
+      "url": "/?action=add",
+      "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Книга вдохновения",
+      "short_name": "Каталог",
+      "url": "/?action=catalog",
+      "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Блюда на пробу",
+      "short_name": "На пробу",
+      "url": "/?collection=trial",
+      "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

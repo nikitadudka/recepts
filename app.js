@@ -156,6 +156,7 @@ async function connect() {
       if (openBtn) openBtn.textContent = 'Ссылка для телефона';
     }
     await findLegacyRecipes(generation);
+    applyStartupShortcut();
   } catch(error) {
     if (generation !== libraryGeneration) return;
     $('#auth-screen').hidden=false; $('#app-shell').hidden=true; $('#auth-description').textContent=error.message; $('#retry-connection').hidden=false;
@@ -582,6 +583,11 @@ function render() {
   $$('[data-collection]').forEach(el => {
     el.classList.toggle('active',el.dataset.collection === state.collection && (!meal||state.collection==='trial'));
     el.setAttribute('aria-pressed',String(el.dataset.collection === state.collection));
+  });
+  $$('[data-mbn-collection]').forEach(el => {
+    const active = el.dataset.mbnCollection === state.collection;
+    el.classList.toggle('active', active);
+    el.setAttribute('aria-pressed', String(active));
   });
   $$('[data-meal]').forEach(el => selectButton(el,state.collection!=='trial'&&el.dataset.meal === meal));
   $$('[data-quick]').forEach(el => selectButton(el,el.dataset.quick === state.quick));
@@ -1130,6 +1136,57 @@ function updateCatMotion(){
   });
 }
 motionPreference.addEventListener('change',updateCatMotion);updateCatMotion();
+let deferredInstallPrompt = null;
+let startupShortcutApplied = false;
+function isStandaloneApp() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+function syncInstallButton() {
+  const button = $('#install-app');
+  if (button) button.hidden = isStandaloneApp() || !deferredInstallPrompt;
+}
+function applyStartupShortcut() {
+  if (startupShortcutApplied) return;
+  startupShortcutApplied = true;
+  const params = new URLSearchParams(location.search);
+  const action = params.get('action');
+  const collection = params.get('collection');
+  if (!action && !collection) return;
+  if (['all', 'favorites', 'trial'].includes(collection)) {
+    state.collection = collection;
+    $('#filter-meal').value = '';
+    render();
+  }
+  if (action === 'add') openEditor();
+  else if (action === 'catalog') openCatalog();
+  try { history.replaceState(null, '', location.pathname); } catch {}
+}
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  syncInstallButton();
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  syncInstallButton();
+  toast('«Крошка» установлена на устройство');
+});
+$('#install-app')?.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  const promptEvent = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  syncInstallButton();
+  try { await promptEvent.prompt(); await promptEvent.userChoice; } catch {}
+});
+$$('[data-mbn-collection]').forEach(el => el.addEventListener('click', () => {
+  state.collection = el.dataset.mbnCollection;
+  $('#filter-meal').value = '';
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}));
+$('#mbn-add')?.addEventListener('click', () => openEditor());
+$('#mbn-catalog')?.addEventListener('click', () => openCatalog());
+syncInstallButton();
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 await connect();
 })().catch(() => { document.querySelector('#auth-description').textContent='Не удалось открыть книгу. Запустите приложение «Крошка» на Mac и попробуйте ещё раз.';document.querySelector('#retry-connection').hidden=false; });

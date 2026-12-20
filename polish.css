@@ -249,3 +249,83 @@
   .recipe-card,.catalog-result-card,.favorite-button,.chip,.nav-item{transition:none!important}
   .recipe-card:hover,.catalog-result-card:hover,.favorite-button:hover{transform:none!important}
 }
+
+/* Native-like mobile bottom navigation bar & PWA install affordance */
+.mobile-bottom-nav{display:none}
+.install-app-button{
+  background:var(--mint);
+  border-color:var(--green);
+  color:var(--green);
+  font-weight:600;
+}
+.install-app-button:hover{background:#dfead6}
+[data-theme=halloween] .install-app-button{
+  background:#43303c;
+  border-color:var(--green);
+  color:var(--green);
+}
+@media(max-width:680px){
+  .mobile-bottom-nav{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    align-items:center;
+    position:fixed;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index:18;
+    padding:7px 8px calc(7px + env(safe-area-inset-bottom));
+    background:rgba(251,252,249,.94);
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+    border-top:1px solid var(--line);
+    box-shadow:0 -4px 20px rgba(47,66,53,.07);
+  }
+  .mbn-item{
+    border:0;
+    background:transparent;
+    color:var(--muted);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    min-height:48px;
+    padding:4px 2px;
+    font-size:10px;
+    font-weight:500;
+    border-radius:10px;
+  }
+  .mbn-item svg{width:20px;height:20px;stroke-width:1.8}
+  .mbn-item.active{color:var(--green);font-weight:600}
+  .mbn-item.active svg{stroke-width:2.2}
+  .mbn-add{
+    width:48px;
+    height:48px;
+    min-height:48px;
+    margin:0 auto;
+    border-radius:50%;
+    background:var(--green);
+    color:#fff;
+    box-shadow:0 6px 16px rgba(63,96,73,.28);
+  }
+  .mbn-add svg{width:22px;height:22px;stroke-width:2.2}
+  .sidebar>nav[aria-label="Коллекция"]{display:none}
+  .topbar{height:72px;align-items:center;padding-bottom:0}
+  .topbar-actions{margin-bottom:0}
+  .content{padding-top:22px;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  [data-theme=halloween] .mobile-bottom-nav{
+    background:rgba(36,27,39,.94);
+    border-top-color:#493647;
+    box-shadow:0 -4px 24px rgba(10,6,15,.4);
+  }
+  [data-theme=halloween] .mbn-add{
+    background:linear-gradient(110deg,#efc392,#d99b5d);
+    color:#2e2029;
+    box-shadow:0 6px 18px rgba(217,155,93,.28);
+  }
+}
+@media print{
+  .mobile-bottom-nav{display:none!important}
+}
