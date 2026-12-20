@@ -3,6 +3,7 @@
 (() => {
   let activeSelect = null;
   let dialog = null;
+  let openedAt = 0;
 
   function shouldIntercept() {
     return window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 780;
@@ -38,8 +39,9 @@
     `;
     document.body.append(dialog);
     dialog.addEventListener('click', event => {
-      if (event.target === dialog) closeSheet();
-      else if (event.target.closest('.gs-close')) closeSheet();
+      // Ignore trailing synthetic/ghost click right after opening on mobile touchscreens.
+      if (performance.now() - openedAt < 320) return;
+      if (event.target === dialog || event.target.closest('.gs-close')) closeSheet();
     });
     dialog.addEventListener('close', () => { activeSelect = null; });
     return dialog;
@@ -53,6 +55,7 @@
     if (!select || select.disabled || select.multiple) return;
     const d = ensureDialog();
     activeSelect = select;
+    openedAt = performance.now();
     d.querySelector('#glass-select-title').textContent = getSelectLabel(select);
     const list = d.querySelector('.gs-list');
     list.replaceChildren();
@@ -68,6 +71,7 @@
       btn.innerHTML = `<span class="gs-option-label"></span><span class="gs-radio" aria-hidden="true"></span>`;
       btn.querySelector('.gs-option-label').textContent = opt.textContent;
       btn.addEventListener('click', () => {
+        if (performance.now() - openedAt < 250) return;
         if (activeSelect) {
           activeSelect.value = opt.value;
           activeSelect.dispatchEvent(new Event('change', { bubbles: true }));
@@ -84,24 +88,64 @@
     });
   }
 
-  function intercept(event) {
+  function targetSelect(event) {
     const select = event.target?.closest?.('select');
-    if (!select || select.disabled || select.multiple || select.hidden) return;
-    if (!shouldIntercept()) return;
+    if (!select || select.disabled || select.multiple || select.hidden) return null;
+    if (!shouldIntercept()) return null;
+    return select;
+  }
+
+  // Suppress native Android/iOS <select> popup immediately on press without opening the sheet yet
+  // (opening on click after finger lift prevents tap-through closing the dialog instantly!).
+  document.addEventListener('mousedown', event => {
+    if (event.button !== 0) return;
+    const select = targetSelect(event);
+    if (!select) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+
+  document.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch') return;
+    const select = targetSelect(event);
+    if (!select) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+
+  let touchStartPos = null;
+
+  document.addEventListener('touchstart', event => {
+    const t = event.touches?.[0];
+    touchStartPos = t ? { x: t.clientX, y: t.clientY } : null;
+  }, { capture: true, passive: true });
+
+  // Open on touchend (only if finger didn't scroll) or click — whichever arrives cleanly first.
+  document.addEventListener('touchend', event => {
+    const select = targetSelect(event);
+    if (!select) return;
+    const t = event.changedTouches?.[0];
+    if (touchStartPos && t && Math.hypot(t.clientX - touchStartPos.x, t.clientY - touchStartPos.y) > 10) {
+      touchStartPos = null;
+      return; // User was scrolling, not tapping!
+    }
+    touchStartPos = null;
+    if (dialog?.open) return;
     event.preventDefault();
     event.stopPropagation();
     select.blur();
     openSheet(select);
-  }
+  }, { capture: true, passive: false });
 
-  // Capture on mousedown (desktop narrow viewport / DevTools) and touch/click on mobile browsers
-  document.addEventListener('mousedown', event => {
-    if (event.button !== 0) return;
-    intercept(event);
+  document.addEventListener('click', event => {
+    const select = targetSelect(event);
+    if (!select) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (dialog?.open) return;
+    select.blur();
+    openSheet(select);
   }, true);
-  document.addEventListener('pointerdown', event => {
-    if (event.pointerType === 'touch') intercept(event);
-  }, true);
-  document.addEventListener('click', intercept, true);
+
   window.__kroshkaOpenGlassSelect = openSheet;
 })();
