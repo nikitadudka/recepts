@@ -7,7 +7,7 @@ import { randomBytes, scrypt, scryptSync, timingSafeEqual, createHash } from 'no
 import { finished } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import { hashPassword } from './db/shared.js';
-import {catalog,catalogById,catalogCounts,catalogArt,randomCatalogRecipe} from './catalog.js';
+import {catalog,catalogById,catalogCounts,catalogArt,randomCatalogRecipe,searchCatalogRecipes} from './catalog.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 3847);
@@ -281,6 +281,7 @@ const server=http.createServer(async(req,res)=>{
       if (url.pathname==='/api/session' && req.method==='GET') {
         const authenticated = hash !== null && await repository.findSession(hash, Date.now());
         return json(res,200,{authenticated,needsSetup:!await repository.getPasswordHash(),canSetup:setupAllowed(req),
+          ...(cloud ? {mode:'cloud'} : {}),
           ...(photoService ? {photosEnabled:true} : {})});
       }
       if (url.pathname==='/api/setup' && req.method==='POST') {
@@ -320,6 +321,20 @@ const server=http.createServer(async(req,res)=>{
         const excluded=(url.searchParams.get('exclude')||'').split(',').filter(Boolean);
         if (!['','dish','mocktail','cocktail'].includes(kind) || query.length>150 || excluded.length>100 || excluded.some(id=>!/^[\w-]{1,80}$/.test(id))) return json(res,400,{error:'Проверьте поиск и раздел каталога.'});
         return json(res,200,randomCatalogRecipe({query,kind,excluded}));
+      }
+      if (url.pathname==='/api/catalog/search' && req.method==='GET') {
+        const kind=url.searchParams.get('kind')||'',query=url.searchParams.get('q')||'';
+        const rawLimit=url.searchParams.get('limit'),rawOffset=url.searchParams.get('offset');
+        if (rawLimit!==null && !/^\d+$/.test(rawLimit) || rawOffset!==null && !/^\d+$/.test(rawOffset)) return json(res,400,{error:'Проверьте поиск и раздел каталога.'});
+        const limit=rawLimit===null?24:Number(rawLimit),offset=rawOffset===null?0:Number(rawOffset);
+        if (!['','dish','mocktail','cocktail'].includes(kind) || query.length>150 || !Number.isInteger(limit) || limit<1 || limit>60 || !Number.isInteger(offset) || offset<0 || offset>10000) return json(res,400,{error:'Проверьте поиск и раздел каталога.'});
+        return json(res,200,searchCatalogRecipes({query,kind,limit,offset}));
+      }
+      const catalogItem=url.pathname.match(/^\/api\/catalog\/([\w-]{1,80})$/);
+      if (catalogItem && req.method==='GET') {
+        const original=catalogById.get(catalogItem[1]);
+        if (!original) return json(res,404,{error:'Такого рецепта в каталоге нет.'});
+        return json(res,200,{recipe:original});
       }
       const catalogSave=url.pathname.match(/^\/api\/catalog\/([\w-]{1,80})\/save$/);
       if (catalogSave && req.method==='POST') {

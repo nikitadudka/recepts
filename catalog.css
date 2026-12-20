@@ -136,3 +136,85 @@
 /* A05.2: catalog controls share the theme's meaningful edge token. */
 .catalog-kind-label select,.trial-delete{border-color:var(--control-line)}
 [data-theme=halloween] .catalog-kind-label select,[data-theme=halloween] .trial-delete{border-color:var(--control-line)}
+
+/* App polish: catalog search list, recipe servings scaler, checklists, cooking mode & print. */
+.catalog-mode-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 30px 13px;border-bottom:1px solid var(--line)}
+.catalog-mode-bar .catalog-summary{padding:0;border-bottom:0;min-height:0}
+.catalog-mode-switch{display:inline-flex;border:1px solid var(--control-line);border-radius:8px;overflow:hidden;flex-shrink:0}
+.catalog-mode-btn{border:0;background:transparent;color:var(--muted);padding:6px 12px;font-size:11px;min-height:32px;cursor:pointer}
+.catalog-mode-btn.active{background:var(--mint);color:var(--green);font-weight:600}
+.catalog-results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:22px 30px}
+.catalog-result-card{display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid var(--line);border-radius:11px;background:var(--paper);overflow:hidden;cursor:pointer;color:var(--ink)}
+.catalog-result-card:hover{border-color:var(--green)}
+.catalog-result-thumb{position:relative;height:132px;background:var(--mint);overflow:hidden;display:grid;place-items:center}
+.catalog-result-thumb>.food-photo{width:100%;height:100%}
+.catalog-result-body{padding:12px 13px 13px;display:grid;gap:6px;flex:1}
+.catalog-result-title{font:16px/1.3 var(--serif);color:var(--ink);overflow-wrap:anywhere}
+.catalog-result-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:10px;color:var(--muted)}
+.catalog-result-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:9px;background:var(--mint);color:var(--green)}
+.catalog-load-more{display:flex;justify-content:center;padding:0 30px 26px}
+#catalog-back svg{transform:rotate(180deg)}
+
+.serving-stepper{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.serving-btn{width:28px;height:28px;border:1px solid var(--control-line);border-radius:7px;background:transparent;color:var(--ink);font-size:15px;line-height:1;display:inline-grid;place-items:center;cursor:pointer}
+.serving-btn:hover:not(:disabled){background:var(--mint);border-color:var(--green)}
+.serving-btn:disabled{opacity:.45;cursor:not-allowed}
+.serving-reset{font-size:10px;color:var(--green);background:transparent;border:0;text-decoration:underline;cursor:pointer;padding:2px 4px}
+.detail-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.detail-section-head h3{margin-bottom:0}
+.checklist-reset{font-size:10px;color:var(--muted);background:transparent;border:1px solid var(--control-line);border-radius:6px;padding:4px 9px;cursor:pointer}
+.checklist-reset:hover{color:var(--green);border-color:var(--green)}
+.detail-ingredients li.has-check{padding:0}
+.check-ingredient-btn{width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:12px;background:transparent;border:0;color:inherit;text-align:left;padding:9px 2px;cursor:pointer;font:inherit}
+.check-ingredient-main{display:flex;align-items:center;gap:9px;min-width:0}
+.check-box{width:17px;height:17px;border:1.5px solid var(--control-line);border-radius:5px;display:inline-grid;place-items:center;flex-shrink:0;color:transparent;background:transparent}
+.check-box svg{width:12px;height:12px;stroke-width:2.5}
+.check-ingredient-btn[aria-pressed=true] .check-box,.check-step-btn[aria-pressed=true] .check-box{background:var(--green);border-color:var(--green);color:var(--paper)}
+.check-ingredient-btn[aria-pressed=true] .check-label,.check-ingredient-btn[aria-pressed=true] .check-qty,.check-step-btn[aria-pressed=true] .check-step-text{text-decoration:line-through;opacity:.62}
+.check-qty{white-space:nowrap;flex-shrink:0;color:var(--green);font-weight:500}
+.detail-steps li.has-check{display:block}
+.check-step-btn{display:flex;align-items:flex-start;gap:10px;width:100%;background:transparent;border:0;color:inherit;text-align:left;padding:0;font:inherit;line-height:inherit;cursor:pointer;white-space:normal}
+.check-step-text{white-space:pre-wrap;min-width:0;flex:1}
+.check-step-btn .check-box{margin-top:4px}
+.detail-utility-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 8px}
+.detail-utility-actions .button{min-height:36px;font-size:11px;padding:0 12px}
+
+.cooking-mode{padding:24px 28px 28px;display:grid;gap:20px}
+.cooking-mode-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cooking-mode-header h2{margin:0;font:24px/1.2 var(--serif);color:var(--ink)}
+.cooking-progress-track{height:6px;background:var(--mint);border-radius:999px;overflow:hidden}
+.cooking-progress-bar{height:100%;background:var(--green);border-radius:999px;transition:width .2s ease}
+.cooking-step-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--muted)}
+.cooking-step-card{padding:28px 24px;border:1px solid var(--line);border-radius:14px;background:var(--mint);min-height:170px;display:grid;align-content:center}
+.cooking-step-card p{margin:0;font:22px/1.55 var(--serif);color:var(--ink);overflow-wrap:anywhere}
+.cooking-ingredients-panel{border:1px solid var(--line);border-radius:10px;padding:12px 15px}
+.cooking-ingredients-panel summary{cursor:pointer;font-size:12px;font-weight:500;color:var(--ink)}
+.cooking-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cooking-nav .button{min-height:44px;min-width:120px}
+.wake-lock-btn[aria-pressed=true]{background:var(--mint);border-color:var(--green);color:var(--green)}
+.wake-lock-note{margin:0;font-size:10px;color:var(--muted)}
+
+[data-theme=halloween] .catalog-result-card{background:#2d2230;border-color:#51394a}
+[data-theme=halloween] .catalog-result-card:hover{border-color:var(--green)}
+[data-theme=halloween] .cooking-step-card{background:#352535;border-color:#68495d}
+[data-theme=halloween] .check-qty{color:#e6bd8e}
+[data-theme=halloween] .check-ingredient-btn[aria-pressed=true] .check-box,[data-theme=halloween] .check-step-btn[aria-pressed=true] .check-box{color:#2e2029}
+@media(max-width:680px){
+  .catalog-mode-bar{padding:0 20px 12px}
+  .catalog-mode-switch{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .catalog-results-grid{padding:16px 20px;grid-template-columns:1fr}
+  .catalog-load-more{padding:0 20px 20px}
+  .cooking-mode{padding:20px 18px 24px}
+  .cooking-step-card p{font-size:19px}
+  .cooking-nav .button{flex:1;min-width:0}
+  .detail-utility-actions .button{flex:1;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.cooking-progress-bar{transition:none}}
+@media print{
+  body>*:not(#recipe-dialog){display:none!important}
+  #recipe-dialog{position:static!important;display:block!important;width:100%!important;max-width:100%!important;max-height:none!important;overflow:visible!important;border:0!important;box-shadow:none!important;background:#fff!important;color:#111!important;margin:0!important;padding:0!important}
+  #recipe-dialog::backdrop{display:none!important}
+  #recipe-dialog .close-dialog,#recipe-dialog .favorite-button,#recipe-dialog .dialog-footer,#recipe-dialog .detail-utility-actions,#recipe-dialog .serving-btn,#recipe-dialog .serving-reset,#recipe-dialog .checklist-reset,#recipe-dialog #recipe-sync-notice,#recipe-dialog .check-box{display:none!important}
+  #recipe-dialog .detail-photo{max-height:260px!important}
+  #recipe-dialog .detail-ingredients li,#recipe-dialog .detail-steps li{break-inside:avoid}
+}
