@@ -47,8 +47,8 @@
   0%{transform:translate3d(-2%,-1%,0) scale(1)}
   100%{transform:translate3d(2%,2%,0) scale(1.06)}
 }
-[data-theme=winter] .sidebar,
 [data-theme=winter] main{position:relative;z-index:2}
+@media(min-width:681px){[data-theme=winter] .sidebar{position:fixed;z-index:15}}
 
 /* 3-plane parallax snowfall + delicate crystal flakes */
 .winter-snow{
