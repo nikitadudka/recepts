@@ -636,6 +636,185 @@
   100%{opacity:0;transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.15)}
 }
 
+/* =====================================================================
+   Unified Ice Glass & Hoarfrost System — EVERY window, dialog, button,
+   input, select, switch and card shares crisp glacier-glass depth.
+   ===================================================================== */
+:root[data-theme=winter]{
+  --ice-border:rgba(208,233,252,.44);
+  --ice-border-hover:rgba(228,244,255,.68);
+  --ice-glow:rgba(196,228,252,.13);
+  --ice-sheen:linear-gradient(155deg, rgba(220,242,255,.11) 0%, rgba(16,34,40,.86) 36%, rgba(12,26,31,.92) 70%, rgba(196,228,252,.09) 100%);
+  --ice-box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 18px rgba(194,226,248,.12), 0 8px 24px rgba(2,9,11,.34);
+  --ice-fern-l:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='56' viewBox='0 0 92 56'%3E%3Cg stroke='%23e8f4ff' stroke-opacity='.38' fill='none' stroke-width='.9' stroke-linecap='round'%3E%3Cpath d='M0 56 L28 28 M10 46 L8 35 M10 46 L21 48 M20 36 L18 26 M20 36 L30 37 M0 28 L18 14 M8 22 L4 12 M8 22 L17 20 M0 8 L22 2 M12 5 L18 12'/%3E%3Ccircle cx='14' cy='42' r='.9' fill='%23ffffff' fill-opacity='.65'/%3E%3Ccircle cx='34' cy='48' r='.7' fill='%23ffffff' fill-opacity='.5'/%3E%3Ccircle cx='24' cy='10' r='.8' fill='%23ffffff' fill-opacity='.6'/%3E%3Ccircle cx='44' cy='18' r='.6' fill='%23ffffff' fill-opacity='.45'/%3E%3Ccircle cx='6' cy='16' r='.9' fill='%23ffffff' fill-opacity='.65'/%3E%3C/g%3E%3C/svg%3E");
+  --ice-fern-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='56' viewBox='0 0 92 56'%3E%3Cg stroke='%23e8f4ff' stroke-opacity='.38' fill='none' stroke-width='.9' stroke-linecap='round' transform='translate(92,0) scale(-1,1)'%3E%3Cpath d='M0 56 L32 24 M12 44 L10 32 M12 44 L24 46 M24 33 L22 22 M24 33 L36 34 M0 26 L20 12 M9 20 L6 10 M9 20 L20 18 M0 8 L24 2 M14 5 L20 12'/%3E%3Ccircle cx='16' cy='40' r='.9' fill='%23ffffff' fill-opacity='.65'/%3E%3Ccircle cx='38' cy='46' r='.7' fill='%23ffffff' fill-opacity='.5'/%3E%3Ccircle cx='28' cy='12' r='.8' fill='%23ffffff' fill-opacity='.6'/%3E%3Ccircle cx='48' cy='22' r='.6' fill='%23ffffff' fill-opacity='.45'/%3E%3Ccircle cx='8' cy='14' r='.9' fill='%23ffffff' fill-opacity='.65'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* All dialogs & major frosted windows */
+[data-theme=winter] dialog,
+[data-theme=winter] .auth-card{
+  border:1px solid var(--ice-border);
+  background:
+    radial-gradient(ellipse 32% 24% at 0% 0%, rgba(214,238,255,.16), transparent 72%),
+    radial-gradient(ellipse 32% 24% at 100% 0%, rgba(214,238,255,.14), transparent 72%),
+    radial-gradient(ellipse 28% 22% at 0% 100%, rgba(196,228,252,.10), transparent 72%),
+    radial-gradient(ellipse 28% 22% at 100% 100%, rgba(196,228,252,.10), transparent 72%),
+    rgba(13,28,33,.96);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.26),
+    inset 0 0 28px rgba(192,226,250,.09),
+    0 32px 100px rgba(2,8,10,.78);
+}
+[data-theme=winter] .dialog-heading,
+[data-theme=winter] .catalog-heading{
+  background:
+    var(--ice-fern-l) left bottom/84px 52px no-repeat,
+    var(--ice-fern-r) right bottom/84px 52px no-repeat,
+    radial-gradient(ellipse 55% 95% at 0% 100%, rgba(208,234,255,.13), transparent 72%),
+    radial-gradient(ellipse 55% 95% at 100% 100%, rgba(208,234,255,.13), transparent 72%),
+    linear-gradient(180deg, rgba(22,44,50,.97), rgba(16,33,38,.96));
+  border-color:rgba(208,233,252,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+}
+[data-theme=winter] .dialog-footer,
+[data-theme=winter] .catalog-footer{
+  background:
+    radial-gradient(ellipse 40% 110% at 0% 100%, rgba(208,234,255,.12), transparent 72%),
+    radial-gradient(ellipse 40% 110% at 100% 100%, rgba(208,234,255,.12), transparent 72%),
+    rgba(15,31,36,.97);
+  border-color:rgba(208,233,252,.20);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+/* All secondary buttons, icon buttons, filter button, switches & chips */
+[data-theme=winter] .button:not(.primary),
+[data-theme=winter] .icon-button,
+[data-theme=winter] .filter-button,
+[data-theme=winter] .view-switch,
+[data-theme=winter] .catalog-mode-switch,
+[data-theme=winter] .chip:not(.active){
+  position:relative;
+  border-color:var(--ice-border);
+  background:
+    radial-gradient(ellipse 70% 90% at 0% 100%, rgba(212,236,255,.16), transparent 72%),
+    radial-gradient(ellipse 70% 90% at 100% 0%, rgba(212,236,255,.14), transparent 72%),
+    rgba(16,34,40,.82);
+  backdrop-filter:blur(14px) saturate(140%);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24), inset 0 0 14px rgba(194,226,248,.10), 0 6px 18px rgba(2,9,11,.28);
+  transition:border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+[data-theme=winter] .button:not(.primary):hover,
+[data-theme=winter] .icon-button:hover,
+[data-theme=winter] .filter-button:hover,
+[data-theme=winter] .chip:not(.active):hover{
+  border-color:var(--ice-border-hover);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34), inset 0 0 18px rgba(210,236,255,.18), 0 8px 22px rgba(2,9,11,.36), 0 0 12px rgba(188,224,252,.16);
+}
+/* Crisp frosted edge on primary golden buttons so they harmonize with icy buttons */
+[data-theme=winter] .button.primary{
+  border-color:rgba(255,244,208,.78);
+  box-shadow:0 8px 24px rgba(240,202,124,.30), 0 0 14px rgba(214,238,255,.14), inset 0 1px 0 rgba(255,255,255,.72);
+}
+
+/* Filter button & catalog mode switch hoarfrost fern glint */
+[data-theme=winter] .filter-button{
+  background:
+    var(--ice-fern-l) left bottom/58px 46px no-repeat,
+    radial-gradient(ellipse 75% 85% at 100% 0%, rgba(218,240,255,.18), transparent 70%),
+    rgba(16,32,38,.84);
+}
+[data-theme=winter] .catalog-mode-switch{
+  overflow:hidden;
+  padding:2px;
+  border-radius:10px;
+}
+[data-theme=winter] .catalog-mode-btn{
+  border-radius:8px;
+  color:#d2e4ee;
+}
+[data-theme=winter] .catalog-mode-btn.active{
+  background:linear-gradient(145deg, rgba(214,238,255,.20), rgba(30,58,64,.9));
+  color:#fae0a0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26);
+}
+
+/* All inputs, selects & dropdowns get crisp icy glass */
+[data-theme=winter] .catalog-kind-label select,
+[data-theme=winter] .filters select,
+[data-theme=winter] .auth-card input,
+[data-theme=winter] .form-body input:not([type=file]):not([type=checkbox]),
+[data-theme=winter] .form-body textarea,
+[data-theme=winter] .form-body select{
+  border-color:var(--ice-border);
+  background-color:rgba(13,28,33,.84);
+  background-image:
+    radial-gradient(ellipse 65% 85% at 0% 100%, rgba(208,234,255,.15), transparent 70%),
+    radial-gradient(ellipse 65% 85% at 100% 0%, rgba(208,234,255,.14), transparent 70%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20), inset 0 0 12px rgba(194,226,248,.09);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+[data-theme=winter] .catalog-kind-label select{
+  background-image:
+    var(--ice-fern-r) right center/72px 46px no-repeat,
+    radial-gradient(ellipse 65% 85% at 0% 100%, rgba(208,234,255,.16), transparent 70%);
+}
+[data-theme=winter] .catalog-kind-label select:hover,
+[data-theme=winter] .filters select:hover,
+[data-theme=winter] .auth-card input:focus,
+[data-theme=winter] .form-body input:not([type=file]):not([type=checkbox]):focus,
+[data-theme=winter] .form-body textarea:focus,
+[data-theme=winter] .form-body select:focus,
+[data-theme=winter] .search-box:focus-within{
+  border-color:var(--ice-border-hover);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32), inset 0 0 16px rgba(210,236,255,.16), 0 0 0 2px rgba(206,232,252,.20);
+}
+
+/* Panels, notes, recipe cards, catalog cards & empty state */
+[data-theme=winter] .filters,
+[data-theme=winter] .empty-state,
+[data-theme=winter] .sidebar-note,
+[data-theme=winter] .connection-address,
+[data-theme=winter] .cooking-step-card,
+[data-theme=winter] .detail-nutrition,
+[data-theme=winter] .catalog-result-card,
+[data-theme=winter] .recipe-card{
+  border-color:rgba(208,233,252,.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 0 20px rgba(196,228,252,.08),
+    0 12px 30px rgba(2,9,11,.36);
+}
+[data-theme=winter] .empty-state,
+[data-theme=winter] .sidebar-note{
+  background:
+    var(--ice-fern-l) left bottom/84px 56px no-repeat,
+    var(--ice-fern-r) right top/84px 56px no-repeat,
+    radial-gradient(ellipse at 92% 10%, rgba(242,207,132,.18), transparent 68%),
+    rgba(18,38,44,.82);
+}
+[data-theme=winter] .recipe-card{
+  background:
+    linear-gradient(155deg, rgba(214,238,255,.07) 0%, rgba(16,35,40,.80) 32%, rgba(15,32,37,.84) 100%);
+}
+[data-theme=winter] .catalog-result-card{
+  background:
+    linear-gradient(155deg, rgba(214,238,255,.08) 0%, rgba(16,35,40,.82) 38%, rgba(14,30,35,.88) 100%);
+}
+[data-theme=winter] .detail-nutrition>div{
+  border-color:rgba(208,233,252,.24);
+  background:rgba(12,26,31,.82);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+}
+[data-theme=winter] .hero-countdown,
+[data-theme=winter] .winter-seal,
+[data-theme=winter] .meal-badge,
+[data-theme=winter] .favorite-button{
+  border-color:rgba(216,238,255,.46);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 6px 18px rgba(2,9,11,.36);
+}
+
 @media(max-width:680px){
   [data-theme=winter] .hero{min-height:170px!important;border-radius:18px!important;margin-bottom:16px!important}
   [data-theme=winter] .hero-copy{width:100%!important;padding:30px 18px 16px!important}
