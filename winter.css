@@ -896,6 +896,127 @@
   box-shadow:inset 0 1px 0 rgba(255,255,255,.26), 0 6px 18px rgba(2,9,11,.36);
 }
 
+/* Festive topbar icy ribbon & floating Great-Hall candles in desktop header gap */
+[data-theme=winter] .topbar{
+  background:
+    var(--ice-fern-l) left bottom/78px 46px no-repeat,
+    var(--ice-fern-r) right bottom/78px 46px no-repeat,
+    linear-gradient(180deg, rgba(14,30,36,.88) 0%, rgba(11,24,29,.82) 100%);
+  border-bottom-color:rgba(208,233,252,.22);
+}
+[data-theme=winter] .topbar-winter-banner{
+  display:none;
+  pointer-events:none;
+}
+[data-theme=winter] .heading-candles{
+  display:none;
+  pointer-events:none;
+}
+@media(min-width:1180px){
+  [data-theme=winter] .topbar-winter-banner{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:0 auto;
+    padding:0 16px;
+    min-width:0;
+    flex:1;
+    max-width:440px;
+  }
+  .twb-line{
+    flex:1;
+    height:1px;
+    background:linear-gradient(90deg, transparent, rgba(242,207,132,.48));
+  }
+  .twb-line:last-child{
+    background:linear-gradient(90deg, rgba(242,207,132,.48), transparent);
+  }
+  .twb-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:6px 14px;
+    border-radius:999px;
+    border:1px solid rgba(208,233,252,.36);
+    background:
+      radial-gradient(ellipse 80% 90% at 50% 0%, rgba(214,238,255,.14), transparent 72%),
+      rgba(14,30,36,.78);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 4px 14px rgba(2,9,11,.26);
+    color:#f5dfb0;
+    font:500 11.5px/1 'Golos Text',sans-serif;
+    letter-spacing:.3px;
+    white-space:nowrap;
+  }
+  .twb-star{color:#f2cf84;font-size:10px;opacity:.85}
+}
+@media(min-width:960px){
+  [data-theme=winter] .page-heading{
+    position:relative;
+  }
+  [data-theme=winter] .heading-candles{
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    gap:36px;
+    margin-left:auto;
+    margin-right:42px;
+    padding-bottom:6px;
+    height:70px;
+    position:relative;
+  }
+  [data-theme=winter] .heading-candles::before{
+    display:none;
+  }
+  .heading-candles .candle{
+    position:relative;
+    width:7px;
+    border-radius:3px 3px 2px 2px;
+    background:linear-gradient(90deg, #e7d8be 0%, #fbf3e2 48%, #c9b79c 100%);
+    box-shadow:0 0 12px rgba(255,224,152,.22), 0 6px 14px rgba(0,0,0,.35);
+    animation:candle-float 4.8s ease-in-out infinite alternate;
+  }
+  .heading-candles .candle::before{
+    content:'';
+    position:absolute;
+    top:-4px;
+    left:50%;
+    width:1.4px;
+    height:5px;
+    transform:translateX(-50%);
+    background:#3a281d;
+  }
+  .heading-candles .candle>i{
+    position:absolute;
+    top:-15px;
+    left:50%;
+    width:7px;
+    height:12px;
+    transform:translateX(-50%);
+    border-radius:50% 50% 42% 42%;
+    background:radial-gradient(circle at 50% 68%, #fffef2 0%, #ffd875 46%, rgba(255,148,54,.65) 82%, transparent 100%);
+    box-shadow:0 0 12px 3px rgba(255,204,102,.72), 0 0 28px 10px rgba(255,176,72,.28);
+    animation:flame-sway 2.1s ease-in-out infinite alternate;
+  }
+  .heading-candles .c1{height:24px;margin-bottom:4px;animation-delay:-0.5s}
+  .heading-candles .c2{height:38px;margin-bottom:14px;animation-duration:5.6s;animation-delay:-1.9s}
+  .heading-candles .c3{height:28px;margin-bottom:2px;animation-duration:4.3s;animation-delay:-3.1s}
+  .heading-candles .c4{height:34px;margin-bottom:18px;animation-duration:5.2s;animation-delay:-1.1s}
+  .heading-candles .c2>i{animation-delay:-0.7s}
+  .heading-candles .c3>i{animation-delay:-1.4s}
+  .heading-candles .c4>i{animation-delay:-0.3s}
+  @keyframes candle-float{
+    0%{transform:translateY(3px)}
+    100%{transform:translateY(-6px)}
+  }
+  @keyframes flame-sway{
+    0%{transform:translateX(-50%) scale(0.92,1.04) rotate(-3deg);opacity:.88}
+    100%{transform:translateX(-50%) scale(1.06,0.96) rotate(3deg);opacity:1}
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .heading-candles .candle,.heading-candles .candle>i{animation:none!important}
+}
+
 @media(max-width:680px){
   [data-theme=winter] .hero{min-height:170px!important;border-radius:18px!important;margin-bottom:16px!important}
   [data-theme=winter] .hero-copy{width:100%!important;padding:30px 18px 16px!important}

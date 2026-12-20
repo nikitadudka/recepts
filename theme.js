@@ -56,9 +56,16 @@
   function updateCountdown(theme) {
     const el = document.querySelector('#hero-countdown-text');
     const seal = document.querySelector('.winter-seal');
+    const topBanner = document.querySelector('#topbar-winter-text');
     if (theme !== 'winter') return;
     const now = new Date();
     const isNewYear = now.getMonth() === 0 && now.getDate() <= 15;
+    if (topBanner) {
+      const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+      topBanner.textContent = isNewYear
+        ? `${monthNames[now.getMonth()]} · Новогодние каникулы`
+        : `${monthNames[now.getMonth()]} · Магия зимней кухни`;
+    }
     if (seal) {
       seal.innerHTML = isNewYear
         ? `С Новым<small>${now.getFullYear()} ГОДОМ</small>`
