@@ -1,0 +1,251 @@
+/* Visual refinement layer for «Крошка» — sharp high-res imagery, cleaner rhythm, tactile surfaces, both themes. */
+
+/* Sticky frosted topbar */
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:12;
+  background:rgba(251,252,249,.86);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+[data-theme=halloween] .topbar{
+  background:rgba(36,27,39,.86);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+
+/* Crisp image rendering for high-res food photography */
+.card-image>:is(img,.food-photo),
+.detail-photo>:is(img,.food-photo),
+.hero-visual>:is(img,.food-photo),
+.catalog-recipe-art>:is(img,.food-photo),
+.catalog-result-thumb>:is(img,.food-photo){
+  image-rendering:auto;
+  object-fit:cover;
+  object-position:center;
+}
+
+/* Stronger recipe card proportions & readability */
+.recipe-grid{gap:24px 22px}
+.recipe-card{
+  border-radius:16px;
+  border-color:#e2e8db;
+  box-shadow:0 2px 10px rgba(47,66,53,.04);
+  transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s cubic-bezier(.2,.7,.2,1),border-color .22s ease;
+}
+@media(hover:hover){
+  .recipe-card:hover{
+    transform:translateY(-4px);
+    box-shadow:0 16px 34px rgba(47,66,53,.11);
+    border-color:#c6d5b9;
+  }
+}
+.card-image{
+  height:auto;
+  aspect-ratio:4 / 3;
+  min-height:178px;
+}
+.card-content{padding:18px 18px 15px}
+.card-title{font-size:21px;line-height:1.24;margin-bottom:7px;color:var(--ink)}
+.card-ingredients{font-size:12px;line-height:1.5;color:var(--muted);margin-bottom:13px}
+.card-tags{gap:6px;margin-bottom:14px}
+.recipe-tag{font-size:10.5px;padding:5px 9px;border-radius:6px;font-weight:500}
+.card-methods{font-size:11px;margin:-4px 0 12px;color:var(--muted)}
+.card-meta{padding-top:12px}
+.card-time{font-size:12px;font-weight:500;color:var(--green)}
+.card-macros{font-size:11px;gap:10px}
+.card-macros b{font-weight:600}
+.macro-label{font-size:9px;letter-spacing:.2px;margin-top:6px}
+.meal-badge{
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:.2px;
+  padding:5px 10px;
+  border-radius:7px;
+  background:rgba(255,253,246,.92);
+  color:#3f563d;
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  box-shadow:0 2px 8px rgba(32,48,34,.08);
+}
+.favorite-button{
+  width:34px;
+  height:34px;
+  background:rgba(255,255,255,.92);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  box-shadow:0 2px 10px rgba(32,48,34,.12);
+  transition:transform .16s ease,background .16s ease,color .16s ease;
+}
+.favorite-button:hover{transform:scale(1.06)}
+.favorite-button svg{width:16px;height:16px}
+
+/* List view high-res proportions */
+.list-view .card-image{
+  width:240px;
+  min-width:240px;
+  aspect-ratio:4 / 3;
+  min-height:180px;
+}
+.list-view .card-content{padding:22px 24px}
+
+/* Sidebar refinement */
+.sidebar{box-shadow:1px 0 0 rgba(47,66,53,.04)}
+.nav-item{border-radius:10px;font-size:13px;padding:12px 13px;transition:background .16s ease,color .16s ease}
+.nav-item.active{box-shadow:inset 3px 0 0 var(--green)}
+.nav-count{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px}
+.sidebar-note{border:1px solid #dce5d2;border-radius:14px}
+
+/* Hero polish */
+.hero{
+  border-radius:18px;
+  box-shadow:0 10px 34px rgba(55,78,51,.06);
+}
+.hero-visual>:is(img,.food-photo){
+  width:258px;
+  height:258px;
+  border-width:10px;
+  box-shadow:0 18px 42px rgba(49,69,43,.22);
+}
+.hero-tag{font-size:9px;letter-spacing:1.3px}
+.hero-copy p{font-size:12.5px;line-height:1.7}
+.hero-link{font-size:12.5px;font-weight:600}
+
+/* Search, filter button, chips */
+.search-box{height:48px;border-radius:11px;box-shadow:0 2px 8px rgba(47,66,53,.03)}
+.search-box input{font-size:13.5px}
+.filter-button{min-height:48px;border-radius:11px;font-size:12.5px;padding:0 18px}
+.chip{font-size:11.5px;font-weight:500;padding:9px 14px;border-radius:999px;transition:background .16s ease,border-color .16s ease,color .16s ease}
+.sort-label,.sort-label select{font-size:11.5px}
+.view-switch{gap:6px}
+.view-switch button{width:34px;height:34px;border-radius:8px}
+
+/* Recipe detail dialog — generous high-res header & crisp stat cards */
+.recipe-dialog{width:760px;border-radius:20px}
+.detail-photo{
+  height:360px;
+  max-height:48dvh;
+  overflow:hidden;
+}
+.detail-photo::after{
+  content:'';
+  position:absolute;
+  inset:0 0 auto 0;
+  height:96px;
+  background:linear-gradient(180deg,rgba(24,28,24,.32),transparent);
+  pointer-events:none;
+}
+.detail-photo>.icon-button{
+  z-index:2;
+  width:38px;
+  height:38px;
+  background:rgba(255,253,246,.94);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  box-shadow:0 4px 14px rgba(20,30,22,.2);
+}
+.detail-body{padding:30px 34px}
+.detail-heading h2{font-size:36px;line-height:1.18}
+.detail-stats{font-size:13px;padding:16px 0}
+.detail-nutrition{
+  gap:10px;
+  padding:16px;
+  border-radius:14px;
+  border:1px solid var(--line);
+}
+.detail-nutrition>div{
+  background:var(--paper);
+  border-radius:10px;
+  padding:12px 6px;
+  border:1px solid var(--line);
+}
+.detail-nutrition strong{font-size:21px;font-weight:600;color:var(--ink)}
+.detail-nutrition span{font-size:10px;font-weight:500}
+
+/* Auth card depth */
+.auth-card{
+  border-radius:24px;
+  box-shadow:0 22px 70px rgba(47,66,53,.11);
+}
+.auth-card .primary{border-radius:10px;font-weight:600}
+
+/* Catalog cards crisp aspect */
+.catalog-result-thumb{height:auto;aspect-ratio:4 / 3}
+.catalog-result-card{
+  border-radius:13px;
+  box-shadow:0 2px 8px rgba(47,66,53,.04);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+@media(hover:hover){
+  .catalog-result-card:hover{
+    transform:translateY(-2px);
+    box-shadow:0 10px 24px rgba(47,66,53,.1);
+  }
+}
+
+/* Halloween surface harmony */
+[data-theme=halloween] .recipe-card{
+  box-shadow:0 8px 24px rgba(12,7,18,.28);
+  border-color:#533b4d;
+}
+[data-theme=halloween] .recipe-card:hover{
+  box-shadow:0 16px 38px rgba(12,7,18,.48);
+  border-color:#b47e52;
+}
+[data-theme=halloween] .meal-badge{
+  background:rgba(46,34,48,.92);
+  color:#f0d8bc;
+  border-color:#b3865e66;
+}
+[data-theme=halloween] .favorite-button{
+  background:rgba(41,30,45,.92);
+  color:#f3d2a5;
+}
+[data-theme=halloween] .card-time{color:#e7bc86}
+[data-theme=halloween] .detail-nutrition>div{
+  background:#281e2c;
+  border-color:#4d3748;
+}
+[data-theme=halloween] .detail-nutrition strong{color:#f5ebdb}
+[data-theme=halloween] .detail-photo>.icon-button{
+  background:rgba(43,31,45,.92);
+  color:#f5ebdb;
+}
+[data-theme=halloween] .nav-item.active{
+  box-shadow:inset 3px 0 0 #e4ad69;
+}
+[data-theme=halloween] .catalog-result-card{
+  box-shadow:0 6px 18px rgba(12,7,18,.25);
+}
+
+/* Responsive polish */
+@media(max-width:1200px){
+  .card-image{min-height:150px}
+  .hero-visual>:is(img,.food-photo){width:230px;height:230px}
+}
+@media(max-width:680px){
+  .recipe-grid{gap:14px 12px}
+  .card-image{min-height:132px;aspect-ratio:4 / 3}
+  .card-content{padding:12px 12px 11px}
+  .card-title{font-size:17px;line-height:1.25}
+  .card-ingredients{font-size:11px}
+  .recipe-tag{font-size:9.5px;padding:4px 7px}
+  .meal-badge{font-size:9px;padding:4px 7px}
+  .favorite-button{width:34px;height:34px}
+  .list-view .card-image{width:130px;min-width:130px;min-height:130px}
+  .list-view .card-content{padding:13px 14px}
+  .detail-photo{height:245px}
+  .detail-body{padding:22px 20px}
+  .detail-heading h2{font-size:28px}
+  .detail-nutrition{gap:7px;padding:10px}
+  .detail-nutrition strong{font-size:18px}
+  .hero-visual>:is(img,.food-photo){width:184px;height:184px;border-width:7px}
+  .nav-item.active{box-shadow:none}
+  .search-box{height:44px}
+  .filter-button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  .recipe-card,.catalog-result-card,.favorite-button,.chip,.nav-item{transition:none!important}
+  .recipe-card:hover,.catalog-result-card:hover,.favorite-button:hover{transform:none!important}
+}

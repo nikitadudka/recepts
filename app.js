@@ -320,7 +320,10 @@ function photo(source, title, loading = 'lazy', recipeKind='dish') {
     const art=catalogArt[image.slice(4)];
     return `<svg class="food-photo generated-food-photo" style="--art-ratio:${art.width}/${art.height}" viewBox="${art.x} ${art.y} ${art.width} ${art.height}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Сгенерированная иллюстрация: ${escapeHTML(title)}"><image href="assets/catalog-sheets/${escapeHTML(art.sheet)}.webp" width="${art.fullWidth}" height="${art.fullHeight}"/></svg>`;
   }
-  if (image.startsWith('sample:')) return `<svg class="food-photo" viewBox="${sampleCrops[image.slice(7)].join(' ')}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Иллюстрация: ${escapeHTML(title)}"><image href="assets/food-grid.png" width="1254" height="1254"/></svg>`;
+  if (image.startsWith('sample:')) {
+    const sample = image.slice(7);
+    return `<img class="food-photo" src="assets/recipes/${escapeHTML(sample)}.webp" alt="${escapeHTML(title)}" loading="${loading}" decoding="async">`;
+  }
   return image ? `<img src="${escapeHTML(photoPath(image) || image)}" alt="${escapeHTML(title)}" loading="${loading}">` : `<div class="image-placeholder">${icon(recipeKind==='dish'?'bowl':'drink')}</div>`;
 }
 function macroClass(macro) { return ({'Белковое':'protein','Углеводное':'carbs','Жирное':'fat'})[macro] || ''; }
