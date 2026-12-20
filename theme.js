@@ -54,20 +54,57 @@
       return;
     }
     if (layer.childElementCount) return;
-    const count = window.innerWidth <= 680 ? 22 : 38;
+    const isMobile = window.innerWidth <= 680;
+    const count = isMobile ? 28 : 54;
     const frag = document.createDocumentFragment();
+    const glyphs = ['❄', '✦', '✧', '·'];
     for (let i = 0; i < count; i++) {
       const flake = document.createElement('span');
-      flake.className = 'snowflake';
-      const size = 2.5 + ((i * 7) % 5);
-      const left = ((i * 29) % 99) + ((i % 3) * 0.3);
-      const duration = 9 + ((i * 3) % 10);
-      const delay = -((i * 1.7) % duration);
-      const drift = (i % 2 === 0 ? 1 : -1) * (10 + ((i * 5) % 24));
-      flake.style.cssText = `left:${left}%;width:${size}px;height:${size}px;opacity:${(0.32 + ((i * 13) % 55) / 100).toFixed(2)};animation-duration:${duration}s;animation-delay:${delay}s;--drift:${drift}px`;
+      const isCrystal = i % 9 === 0;
+      const isNear = !isCrystal && i % 4 === 0;
+      flake.className = 'snowflake' + (isCrystal ? ' is-crystal' : isNear ? ' is-near' : ' is-far');
+      const size = isCrystal ? (11 + (i % 7)) : isNear ? (4.5 + (i % 3.5)) : (2 + (i % 2.8));
+      const left = ((i * 29) % 98) + ((i % 4) * 0.4);
+      const duration = isCrystal ? (12 + (i % 9)) : isNear ? (8 + (i % 7)) : (13 + (i % 11));
+      const delay = -((i * 1.9) % duration);
+      const drift = (i % 2 === 0 ? 1 : -1) * (12 + ((i * 7) % 28));
+      const opacity = isCrystal ? (0.45 + ((i * 11) % 35) / 100) : isNear ? (0.55 + ((i * 9) % 35) / 100) : (0.22 + ((i * 13) % 35) / 100);
+      flake.style.cssText = `left:${left}%;width:${size}px;height:${size}px;font-size:${size}px;opacity:${opacity.toFixed(2)};animation-duration:${duration}s;animation-delay:${delay}s;--drift:${drift}px`;
+      if (isCrystal) flake.textContent = glyphs[i % glyphs.length];
       frag.append(flake);
     }
     layer.append(frag);
+  }
+
+  function updateCountdown(theme) {
+    const el = document.querySelector('#hero-countdown-text');
+    if (!el || theme !== 'winter') return;
+    const now = new Date();
+    if (now.getMonth() === 0 && now.getDate() <= 15) {
+      el.textContent = `С Новым ${now.getFullYear()} годом! Пусть будет вкусно и тепло`;
+      return;
+    }
+    const targetYear = now.getFullYear() + 1;
+    const target = new Date(targetYear, 0, 1, 0, 0, 0);
+    const diff = Math.max(0, target.getTime() - now.getTime());
+    const days = Math.floor(diff / 86400000);
+    const hours = Math.floor((diff % 86400000) / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    el.textContent = `До Нового ${targetYear} года: ${days} дн · ${hours} ч · ${mins} м`;
+  }
+
+  function sparkleBurst(x, y) {
+    if (root.dataset.theme !== 'winter') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (let i = 0; i < 8; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'spark-burst';
+      const angle = (Math.PI * 2 * i) / 8 + (Math.random() * 0.25);
+      const dist = 26 + Math.random() * 24;
+      dot.style.cssText = `left:${x}px;top:${y}px;--dx:${Math.cos(angle) * dist}px;--dy:${Math.sin(angle) * dist}px`;
+      document.body.append(dot);
+      setTimeout(() => dot.remove(), 700);
+    }
   }
 
   function apply() {
@@ -76,6 +113,7 @@
     const metaColor = theme === 'winter' ? '#0f1e21' : theme === 'halloween' ? '#211a24' : '#f7f9f5';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', metaColor);
     syncSnow(theme);
+    updateCountdown(theme);
     if (!originals) return;
     const map = theme === 'winter' ? winterCopy : theme === 'halloween' ? halloweenCopy : originals;
     for (const [selector, content] of Object.entries(map)) {
@@ -100,6 +138,21 @@
       apply();
     }));
     apply();
+  });
+  // Warm pointer spotlight on recipe cards & sparkle burst on favorite tap in winter theme.
+  document.addEventListener('pointermove', event => {
+    if (root.dataset.theme !== 'winter') return;
+    const card = event.target.closest?.('.recipe-card');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${(event.clientX - rect.left).toFixed(1)}px`);
+    card.style.setProperty('--my', `${(event.clientY - rect.top).toFixed(1)}px`);
+  }, { passive: true });
+  document.addEventListener('click', event => {
+    const fav = event.target.closest?.('.favorite-button');
+    if (!fav) return;
+    const rect = fav.getBoundingClientRect();
+    sparkleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
   window.addEventListener('storage', event => {
