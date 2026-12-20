@@ -423,7 +423,51 @@
       inset 0 1px 0 rgba(255,246,218,.28);
   }
 }
-[data-theme=winter] .card-image{background:#1b3236}
+[data-theme=winter] .card-image{
+  position:relative;
+  background:#112326;
+}
+[data-theme=winter] .card-image>:is(img,.food-photo){
+  filter:brightness(.76) contrast(1.12) saturate(1.08) sepia(.16);
+  transition:filter .3s ease, transform .4s ease;
+}
+[data-theme=winter] .recipe-card:hover .card-image>:is(img,.food-photo){
+  filter:brightness(.86) contrast(1.1) saturate(1.14) sepia(.08);
+}
+[data-theme=winter] .card-image::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:1;
+  background:
+    radial-gradient(ellipse 78% 72% at 50% 48%, transparent 44%, rgba(12,26,29,.62) 100%),
+    linear-gradient(180deg, rgba(12,26,29,.18) 0%, transparent 24%, transparent 56%, rgba(18,36,40,.92) 100%);
+}
+[data-theme=winter] .meal-badge,[data-theme=winter] .favorite-button{z-index:3}
+[data-theme=winter] .detail-photo{background:#0f2024}
+[data-theme=winter] .detail-photo>:is(img,.food-photo){
+  filter:brightness(.82) contrast(1.08) saturate(1.06) sepia(.12);
+}
+[data-theme=winter] .detail-photo::after{
+  height:100%;
+  background:
+    radial-gradient(ellipse 85% 75% at 50% 46%, transparent 52%, rgba(12,26,29,.52) 100%),
+    linear-gradient(180deg, rgba(12,26,29,.34) 0%, transparent 24%, transparent 66%, rgba(16,33,37,.92) 100%);
+}
+[data-theme=winter] .catalog-recipe-art>:is(img,.food-photo),
+[data-theme=winter] .catalog-result-thumb>:is(img,.food-photo){
+  filter:brightness(.8) contrast(1.1) saturate(1.06) sepia(.14);
+}
+[data-theme=winter] .catalog-result-thumb::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse 80% 74% at 50% 46%, transparent 46%, rgba(12,26,29,.58) 100%),
+    linear-gradient(180deg, transparent 58%, rgba(18,36,40,.88) 100%);
+}
 [data-theme=winter] .card-title{color:#faf3e6}
 [data-theme=winter] .card-ingredients,[data-theme=winter] .card-methods{color:#c4d6d1}
 [data-theme=winter] .meal-badge{

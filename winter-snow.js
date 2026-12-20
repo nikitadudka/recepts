@@ -189,9 +189,11 @@
 
     // 2. Smooth organic snowbanks on hero & search bar — swipe to carve & blow snow away!
     if (!document.querySelector('dialog[open]')) {
+      const topbarEl = document.querySelector('.topbar');
+      const minY = topbarEl ? topbarEl.getBoundingClientRect().bottom + 2 : 0;
       for (const bank of drifts) {
         const rect = bank.el.getBoundingClientRect();
-        if (rect.bottom < 0 || rect.top > h || rect.width < 80) continue;
+        if (rect.bottom < 0 || rect.top > h || rect.top < minY || rect.width < 80) continue;
         const nodes = bank.nodes;
         const baseY = rect.top + 1.5;
         let maxH = 0;
