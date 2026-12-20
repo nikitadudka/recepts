@@ -97,37 +97,57 @@
   [data-theme=winter] body::before,
   .snowflake,
   .winter-garland-svg .bulb-glow,
+  .winter-bulb,
   .winter-steam,
   .hero-countdown-dot{animation:none!important}
   .snowflake{display:none!important}
 }
 
-/* Curved realistic incandescent fairy-light garland */
+/* Crisp glowing incandescent fairy-light garland (perfect circles on every aspect ratio) */
 .winter-garland-svg{
   position:absolute;
-  top:-2px;
+  top:0;
   left:0;
   width:100%;
-  height:56px;
+  height:48px;
   z-index:3;
   pointer-events:none;
-  overflow:visible;
+  stroke:none;
+  fill:none;
 }
 .winter-garland-svg .wire{
   fill:none;
-  stroke:rgba(20,38,36,.85);
-  stroke-width:2;
+  stroke:rgba(20,38,36,.72);
+  stroke-width:1.4;
 }
-.winter-garland-svg .bulb-glow{
-  transform-box:fill-box;
-  transform-origin:center;
+.winter-garland-bulbs{
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  height:44px;
+  z-index:3;
+  pointer-events:none;
+}
+.winter-bulb{
+  position:absolute;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  background:#fff4d2;
+  box-shadow:0 0 8px 3px rgba(255,216,128,.85), 0 0 22px 8px rgba(255,196,92,.4);
   animation:bulb-twinkle 3.8s ease-in-out infinite alternate;
 }
-.winter-garland-svg .bulb-glow.d2{animation-delay:-1.3s;animation-duration:4.6s}
-.winter-garland-svg .bulb-glow.d3{animation-delay:-2.4s;animation-duration:3.4s}
+.winter-bulb.is-berry{
+  background:#ffe2db;
+  box-shadow:0 0 8px 3px rgba(255,134,116,.8), 0 0 20px 7px rgba(235,96,82,.35);
+}
+.winter-bulb.d2{animation-delay:-1.3s;animation-duration:4.6s}
+.winter-bulb.d3{animation-delay:-2.4s;animation-duration:3.4s}
 @keyframes bulb-twinkle{
-  0%{opacity:.62;transform:scale(.9)}
-  100%{opacity:1;transform:scale(1.16)}
+  0%{opacity:.58;transform:translate(-50%,-50%) scale(.88)}
+  100%{opacity:1;transform:translate(-50%,-50%) scale(1.16)}
 }
 
 /* Subtle rising steam wisps over the mug */
@@ -153,15 +173,18 @@
 }
 
 /* Live New Year countdown pill */
+[data-theme=winter] .hero-countdown,
 .hero-countdown{
   display:inline-flex;
+  width:fit-content;
+  max-width:100%;
   align-items:center;
   gap:8px;
   margin-top:14px;
-  padding:7px 13px;
+  padding:7px 14px;
   border-radius:999px;
-  background:rgba(12,26,29,.68);
-  border:1px solid rgba(242,207,132,.42);
+  background:rgba(12,26,29,.72);
+  border:1px solid rgba(242,207,132,.44);
   backdrop-filter:blur(10px);
   -webkit-backdrop-filter:blur(10px);
   color:#fae5ae;
@@ -297,7 +320,7 @@
 }
 [data-theme=winter] .hero h2 em{color:#f4d388;font-style:italic}
 [data-theme=winter] .hero-copy p{color:#d7e5e1;font-size:13px;line-height:1.7;margin-bottom:20px}
-[data-theme=winter] .hero-link{color:#fae0a0;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:10px}
+[data-theme=winter] .hero-link{color:#fae0a0;font-size:13px;font-weight:600;display:flex;width:fit-content;align-items:center;gap:10px}
 [data-theme=winter] .hero-link:hover{color:#fff3cf}
 [data-theme=winter] .winter-seal{
   position:absolute;
@@ -530,9 +553,11 @@
       linear-gradient(92deg, #0d1f23f5 0%, #0d1f23cc 48%, #0d1f2344 100%),
       url('assets/winter-hero.webp') center right/cover no-repeat;
   }
-  [data-theme=winter] .winter-garland-svg{height:38px}
+  [data-theme=winter] .winter-garland-svg,[data-theme=winter] .winter-garland-bulbs{height:34px}
+  [data-theme=winter] .winter-bulb{width:6px;height:6px}
   [data-theme=winter] .winter-seal,[data-theme=winter] .winter-steam{display:none}
+  .sort-label select{width:auto!important;flex:0 0 auto!important;min-width:0!important}
 }
 @media print{
-  .winter-snow,.winter-garland-svg,.winter-steam,.winter-scene,.hero-countdown{display:none!important}
+  .winter-snow,.winter-garland-svg,.winter-garland-bulbs,.winter-steam,.winter-scene,.hero-countdown{display:none!important}
 }
