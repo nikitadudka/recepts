@@ -212,11 +212,14 @@
   border-color:rgba(242,207,132,.14);
   backdrop-filter:blur(14px);
 }
-[data-theme=winter] .cat-mascot{display:none!important}
-.winter-cat-img{display:none;pointer-events:none}
-[data-theme=winter] .winter-cat-img{
+[data-theme=winter] .cat-mascot image{
+  filter:brightness(.74) contrast(1.08) saturate(.9) sepia(.18) drop-shadow(0 12px 18px rgba(4,12,14,.8));
+}
+.winter-cat-hat{display:none}
+[data-theme=winter] .winter-cat-hat{
   display:block;
-  filter:drop-shadow(0 12px 22px rgba(4,12,14,.62));
+  pointer-events:none;
+  filter:brightness(.92) drop-shadow(0 4px 10px rgba(4,12,14,.5));
 }
 [data-theme=winter] .brand-book{
   fill:url(#winter-book-grad) #162e32;
