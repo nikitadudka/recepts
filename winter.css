@@ -1018,6 +1018,16 @@
 }
 
 @media(max-width:680px){
+  /* Mobile GPU boost: avoid expensive backdrop-blur on every scrolling card/chip (keep blur on fixed chrome & dialogs!) */
+  [data-theme=winter] .recipe-card,
+  [data-theme=winter] .catalog-result-card,
+  [data-theme=winter] .button:not(.primary),
+  [data-theme=winter] .chip:not(.active),
+  [data-theme=winter] .filter-button,
+  [data-theme=winter] .search-box{
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
   [data-theme=winter] .hero{min-height:170px!important;border-radius:18px!important;margin-bottom:16px!important}
   [data-theme=winter] .hero-copy{width:100%!important;padding:30px 18px 16px!important}
   [data-theme=winter] .hero h2{font-size:27px!important;margin:7px 0 6px!important}
@@ -1033,6 +1043,156 @@
   [data-theme=winter] .winter-seal,[data-theme=winter] .winter-steam{display:none}
   .sort-label select{width:auto!important;flex:0 0 auto!important;min-width:0!important}
 }
+
+/* Liquid Glass bottom-sheet picker (replaces native bright-white Android <select> popups!) */
+.glass-select-dialog,
+[data-theme=winter] .glass-select-dialog,
+[data-theme=halloween] .glass-select-dialog{
+  position:fixed;
+  inset:auto 0 0 0;
+  margin:0 auto;
+  width:min(480px, 100vw);
+  max-width:100vw;
+  max-height:76dvh;
+  padding:0;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible;
+}
+.glass-select-dialog::backdrop{
+  background:rgba(4,10,14,.52);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+.glass-select-dialog .gs-sheet{
+  margin:0 10px calc(10px + env(safe-area-inset-bottom));
+  border-radius:26px;
+  border:1px solid rgba(255,255,255,.32);
+  background:rgba(250,252,248,.82);
+  backdrop-filter:blur(32px) saturate(180%);
+  -webkit-backdrop-filter:blur(32px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.85),
+    0 24px 70px rgba(0,0,0,.32);
+  overflow:hidden;
+  animation:gs-rise .24s cubic-bezier(.22,1,.36,1);
+}
+@keyframes gs-rise{
+  from{transform:translateY(28px) scale(.97);opacity:.6}
+  to{transform:translateY(0) scale(1);opacity:1}
+}
+.gs-handle{
+  width:40px;
+  height:4px;
+  border-radius:999px;
+  background:rgba(47,66,53,.24);
+  margin:10px auto 4px;
+}
+.gs-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:6px 18px 10px;
+  border-bottom:1px solid rgba(47,66,53,.10);
+}
+.gs-header h3{
+  margin:0;
+  font:600 15px/1.3 'Golos Text',sans-serif;
+  color:var(--ink);
+}
+.gs-close{
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  border:0;
+  background:rgba(47,66,53,.09);
+  color:var(--ink);
+  font-size:13px;
+  display:grid;
+  place-items:center;
+}
+.gs-list{
+  max-height:56dvh;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:6px 8px 10px;
+}
+.gs-option{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:50px;
+  padding:12px 14px;
+  border:0;
+  border-radius:16px;
+  background:transparent;
+  color:var(--ink);
+  font:500 16px/1.3 'Golos Text',sans-serif;
+  text-align:left;
+  transition:background .14s ease;
+}
+.gs-option:active,.gs-option:hover{background:rgba(47,66,53,.08)}
+.gs-option.is-selected{
+  background:rgba(63,96,73,.12);
+  font-weight:600;
+}
+.gs-radio{
+  width:22px;
+  height:22px;
+  border-radius:50%;
+  border:2px solid rgba(47,66,53,.32);
+  flex-shrink:0;
+  position:relative;
+}
+.gs-option.is-selected .gs-radio{
+  border-color:var(--green);
+}
+.gs-option.is-selected .gs-radio::after{
+  content:'';
+  position:absolute;
+  inset:4px;
+  border-radius:50%;
+  background:var(--green);
+}
+/* Dark Liquid Glass for Winter theme */
+[data-theme=winter] .glass-select-dialog .gs-sheet{
+  border-color:rgba(218,240,255,.38);
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(214,238,255,.16), transparent 70%),
+    linear-gradient(175deg, rgba(22,46,54,.84) 0%, rgba(12,26,32,.88) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.36),
+    inset 0 0 24px rgba(196,228,252,.10),
+    0 28px 80px rgba(0,6,10,.66);
+}
+[data-theme=winter] .gs-handle{background:rgba(218,240,255,.34)}
+[data-theme=winter] .gs-header{border-bottom-color:rgba(214,238,255,.14)}
+[data-theme=winter] .gs-header h3{color:#faf3e6}
+[data-theme=winter] .gs-close{background:rgba(214,238,255,.14);color:#faf3e6}
+[data-theme=winter] .gs-option{color:#ecf2f0}
+[data-theme=winter] .gs-option:active,[data-theme=winter] .gs-option:hover{background:rgba(214,238,255,.10)}
+[data-theme=winter] .gs-option.is-selected{
+  background:linear-gradient(120deg, rgba(240,202,124,.20), rgba(214,238,255,.08));
+  color:#fae0a0;
+  box-shadow:inset 0 0 0 1px rgba(240,202,124,.36);
+}
+[data-theme=winter] .gs-radio{border-color:rgba(214,238,255,.42)}
+[data-theme=winter] .gs-option.is-selected .gs-radio{border-color:#f0ca7c;box-shadow:0 0 10px rgba(240,202,124,.45)}
+[data-theme=winter] .gs-option.is-selected .gs-radio::after{background:#f0ca7c}
+/* Dark Liquid Glass for Halloween theme */
+[data-theme=halloween] .glass-select-dialog .gs-sheet{
+  border-color:rgba(235,190,140,.35);
+  background:rgba(36,26,40,.86);
+  box-shadow:inset 0 1px 0 rgba(255,235,210,.26), 0 28px 80px rgba(8,4,12,.7);
+}
+[data-theme=halloween] .gs-handle{background:rgba(240,210,170,.32)}
+[data-theme=halloween] .gs-header{border-bottom-color:rgba(240,210,170,.14)}
+[data-theme=halloween] .gs-option.is-selected{background:rgba(228,173,105,.18);color:#f7d8a8}
+[data-theme=halloween] .gs-option.is-selected .gs-radio{border-color:#e4ad69}
+[data-theme=halloween] .gs-option.is-selected .gs-radio::after{background:#e4ad69}
 @media print{
   .winter-snow,.winter-garland-svg,.winter-garland-bulbs,.winter-steam,.winter-scene,.hero-countdown{display:none!important}
 }
