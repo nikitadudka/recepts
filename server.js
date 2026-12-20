@@ -6,6 +6,7 @@ import os from 'node:os';
 import { randomBytes, scrypt, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { finished } from 'node:stream/promises';
 import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import { hashPassword } from './db/shared.js';
 import {catalog,catalogById,catalogCounts,catalogArt,randomCatalogRecipe,searchCatalogRecipes} from './catalog.js';
 
@@ -45,11 +46,13 @@ if (cloud && process.env.PUBLIC_URL) {
 }
 const cookieName = publicOrigin ? '__Host-kroshka_session' : 'kroshka_session';
 const derivePassword = promisify(scrypt);
-
+const gzipAsync = promisify(gzip);
+const gzipCache = new Map();
+const compressibleExt = new Set(['.html','.css','.js','.svg','.webmanifest','.txt']);
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8','.webmanifest':'application/manifest+json'};
 const sampleNames=new Set(['hero','soup','toast','bowl','oats','salad','salmon','cutlets','curd']);
 const catalogSheetFiles=new Set(Object.values(catalogArt).map(item=>'assets/catalog-sheets/'+item.sheet+'.webp'));
-const publicFiles=new Set(['index.html','style.css','app.js','theme.js','winter-snow.js','glass-select.js','halloween.css','catalog.css','polish.css','winter.css','editor.css','assets/halloween-hero.png','assets/winter-hero.webp','manifest.webmanifest','sw.js','offline.html','assets/family-cat-cozy.png','assets/cat-tail-motion.svg','assets/cat-paw-motion.svg','assets/lora-Lora-Italic[wght].ttf','assets/lora-OFL.txt','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/food-grid.png','assets/golostext-GolosText[wght].ttf','assets/manrope-Manrope[wght].ttf','assets/golostext-OFL.txt','assets/manrope-OFL.txt',...[...sampleNames].map(name=>'assets/recipes/'+name+'.webp')]);
+const publicFiles=new Set(['index.html','style.css','app.js','theme.js','winter-snow.js','glass-select.js','halloween.css','catalog.css','polish.css','winter.css','editor.css','assets/halloween-hero.png','assets/winter-hero.webp','manifest.webmanifest','sw.js','offline.html','assets/family-cat-cozy.png','assets/family-cat-cozy.webp','assets/cat-tail-motion.svg','assets/cat-paw-motion.svg','assets/lora-Lora-Italic[wght].ttf','assets/lora-OFL.txt','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','assets/food-grid.png','assets/golostext-GolosText[wght].ttf','assets/manrope-Manrope[wght].ttf','assets/golostext-OFL.txt','assets/manrope-OFL.txt',...[...sampleNames].map(name=>'assets/recipes/'+name+'.webp')]);
 const limits = new Map();
 function json(res,status,data) { res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}); res.end(JSON.stringify(data)); }
 function isLocal(req) { return ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress); }
@@ -382,8 +385,35 @@ const server=http.createServer(async(req,res)=>{
     if (!['GET','HEAD'].includes(req.method)) return json(res,405,{error:'Метод не поддерживается.'});
     let name; try { name=decodeURIComponent(url.pathname==='/'?'index.html':url.pathname.slice(1)); } catch { return json(res,400,{error:'Некорректный путь.'}); }
     if (!publicFiles.has(name) && !catalogSheetFiles.has(name)) return json(res,404,{error:'Страница не найдена.'});
+    const ext=path.extname(name);
     const content=await readFile(path.join(root,name));
-    res.writeHead(200,{'Content-Type':mime[path.extname(name)] || 'application/octet-stream','Cache-Control':'no-cache'}); res.end(req.method==='HEAD'?undefined:content);
+    const isAsset=name.startsWith('assets/');
+    const versioned=url.searchParams.has('v') && (ext==='.css' || ext==='.js');
+    const cacheHeader=(name==='sw.js' || name==='index.html' || name==='offline.html')
+      ? 'no-cache'
+      : versioned
+        ? 'public, max-age=604800'
+        : isAsset
+          ? 'public, max-age=86400'
+          : 'no-cache';
+    const headers={'Content-Type':mime[ext] || 'application/octet-stream','Cache-Control':cacheHeader,'Vary':'Accept-Encoding'};
+    const acceptGzip=/\bgzip\b/.test(req.headers['accept-encoding'] || '');
+    if (acceptGzip && compressibleExt.has(ext) && content.length > 512) {
+      let cached=gzipCache.get(name);
+      if (!cached || cached.rawLen !== content.length) {
+        const gz=await gzipAsync(content,{level:6});
+        cached={rawLen:content.length,gz};
+        gzipCache.set(name,cached);
+      }
+      headers['Content-Encoding']='gzip';
+      headers['Content-Length']=cached.gz.length;
+      res.writeHead(200,headers);
+      res.end(req.method==='HEAD'?undefined:cached.gz);
+      return;
+    }
+    headers['Content-Length']=content.length;
+    res.writeHead(200,headers);
+    res.end(req.method==='HEAD'?undefined:content);
   } catch(error) { if (!res.writableEnded && !res.destroyed) json(res,error.status || 500,{error:error.status?error.message:cloud?'Не удалось сохранить или прочитать книгу. Попробуйте ещё раз.':'Не удалось сохранить или прочитать книгу. Проверьте свободное место на Mac.'}); }
 });
 server.listen(port,process.env.HOST || '0.0.0.0',()=>console.log(`Крошка: http://localhost:${server.address().port}`));

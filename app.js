@@ -2,6 +2,7 @@
 (async function startKroshka() {
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+const CATALOG_ENABLED = false;
 const icon = (name) => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const storageKey = 'kroshka-recipes-v1';
@@ -143,9 +144,13 @@ async function connect() {
     authState = session;
     $('#retry-connection').hidden=true;
     if (!authState.authenticated) { endSession(generation); return; }
-    const art = await api('/api/catalog/art');
-    if (generation !== libraryGeneration) return;
-    catalogArt = art.images;
+    if (CATALOG_ENABLED) {
+      const art = await api('/api/catalog/art');
+      if (generation !== libraryGeneration) return;
+      catalogArt = art.images;
+    } else {
+      catalogArt = {};
+    }
     await refreshLibrary(true, generation);
     if (generation !== libraryGeneration) return;
     $('#auth-screen').hidden=true; $('#app-shell').hidden=false;
@@ -453,6 +458,7 @@ function loadCatalogCurrent(reset=false){
   return loadCatalogRecipe(reset);
 }
 function openCatalog(){
+  if(!CATALOG_ENABLED){toast('Каталог временно скрыт — скоро вернём его обновлённым');return;}
   if(!$('#catalog-dialog').open)$('#catalog-dialog').showModal();
   clearTimeout(catalogSearchTimer);
   catalogViewingFromList=false;
@@ -572,10 +578,10 @@ function render() {
   const hasConditions=!!(state.query||state.quick!=='all'||$$('.filters select').some(el=>el.value));
   const sectionName=({'Завтрак':'завтраков','Обед':'обедов','Ужин':'ужинов','Перекус':'перекусов','Напиток':'напитков'})[meal];
   $('#empty-title').textContent=state.collection==='trial'&&!trialRecipes.length?'Что хочется приготовить?':!mainRecipes.length&&state.collection!=='trial'?'Начнём вашу семейную книгу':state.collection==='favorites'&&!mainRecipes.some(r=>r.favorite)?'Здесь будут ваши любимые рецепты':meal&&!state.query&&state.quick==='all'&&$$('.filters select').filter(el=>el.value).length===1?`Пока нет ${sectionName}`:'Подходящих рецептов пока нет';
-  $('#empty-message').textContent=state.collection==='trial'&&!trialRecipes.length?'Сохраняйте сюда идеи из каталога. Когда попробуете блюдо, перенесите его в основную книгу или удалите.':!mainRecipes.length&&state.collection!=='trial'?'Добавьте свой рецепт или найдите идею в книге вдохновения.':state.collection==='favorites'&&!hasConditions?'Нажмите сердечко на понравившемся рецепте — и он появится здесь.':meal&&!state.query?'Добавьте рецепт в этот раздел или посмотрите всю семейную книгу.':'Попробуйте другие ингредиенты или сбросьте выбранные условия.';
+  $('#empty-message').textContent=state.collection==='trial'&&!trialRecipes.length?(CATALOG_ENABLED?'Сохраняйте сюда идеи из каталога. Когда попробуете блюдо, перенесите его в основную книгу или удалите.':'Добавьте сюда рецепты, которые хотите попробовать — переключите «На пробу» в редакторе.'):!mainRecipes.length&&state.collection!=='trial'?'Добавьте свой рецепт, чтобы начать коллекцию.':state.collection==='favorites'&&!hasConditions?'Нажмите сердечко на понравившемся рецепте — и он появится здесь.':meal&&!state.query?'Добавьте рецепт в этот раздел или посмотрите всю семейную книгу.':'Попробуйте другие ингредиенты или сбросьте выбранные условия.';
   $('#empty-action').textContent=state.collection==='trial'&&trialRecipes.length?'Сбросить поиск и фильтры':'Показать все рецепты';
   $('#empty-action').hidden=state.collection==='trial'?!trialRecipes.length&&!mainRecipes.length:!mainRecipes.length;
-  $('#empty-add').textContent=state.collection==='trial'?'Найти идею в каталоге':'Добавить рецепт';
+  $('#empty-add').textContent=(state.collection==='trial'&&CATALOG_ENABLED)?'Найти идею в каталоге':'Добавить рецепт';
 
   const filterCount = $$('.filters select').filter(el => el.value).length;
   $('#filter-count').textContent = filterCount;
@@ -779,7 +785,7 @@ function openEditor(id=null) {
   $$('[data-editor-section]').forEach((btn,idx)=>btn.classList.toggle('is-active',idx===0));
 }
 $('#add-recipe').addEventListener('click',() => openEditor());
-$('#empty-add').addEventListener('click',()=>{if(state.collection==='trial'){openCatalog();return;}const meal=$('#filter-meal').value;openEditor();if(meal){$('#recipe-form').elements.meal.value=meal;syncEditorControls();}});
+$('#empty-add').addEventListener('click',()=>{if(state.collection==='trial'&&CATALOG_ENABLED){openCatalog();return;}const meal=$('#filter-meal').value;openEditor();if(meal){$('#recipe-form').elements.meal.value=meal;syncEditorControls();}});
 $('.brand').addEventListener('click',event => { event.preventDefault(); state.collection = 'all'; state.query = ''; $('#search').value = ''; resetFilters(); window.scrollTo({top:0,behavior:'smooth'}); });
 $('.mobile-brand').addEventListener('click',event => { event.preventDefault(); window.scrollTo({top:0,behavior:'smooth'}); });
 $('#search').addEventListener('input',event => { state.query = event.target.value; render(); });
@@ -1445,6 +1451,7 @@ $$('[data-mbn-collection]').forEach(el => el.addEventListener('click', () => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }));
 $('#mbn-add')?.addEventListener('click', () => openEditor());
+$('#mbn-theme')?.addEventListener('click', () => $('#theme-dialog')?.showModal());
 $('#mbn-catalog')?.addEventListener('click', () => openCatalog());
 syncInstallButton();
 if('serviceWorker' in navigator&&window.isSecureContext){
