@@ -32,8 +32,9 @@
     '.hero h2': 'Что приготовим<br><em>к празднику?</em>',
     '.hero-copy p': 'За окном падает снег.<br>На кухне — мандарины и уют.',
     '.hero-link': 'Зимние идеи из каталога <svg><use href="#i-arrow"/></svg>',
-    '.sidebar-note p': 'Пусть дома пахнет<br>корицей и праздником.',
-    '.sidebar-note>span': 'Тёплый стол.<br>Любимые рядом.',
+    '.sidebar-note p': 'Пусть на кухне<br>живёт своя <em>магия</em>.',
+    '.sidebar-note>span': 'Тёплый очаг, свечи<br>и любимые рядом.',
+    '.note-illustration': '<svg class="winter-magic-crest" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 52 L44 20"/><path d="M38 14 L50 26" opacity=".45"/><path d="M48 8 v10 M43 13 h10"/><path d="M25 18 v6 M22 21 h6"/><path d="M54 34 v6 M51 37 h6"/><path d="M14 26 a9 9 0 1 0 11 11 a7 7 0 1 1 -11 -11z" opacity=".82"/><circle cx="48" cy="13" r="1.4" fill="currentColor" stroke="none"/><circle cx="17" cy="47" r="1.6" fill="currentColor" stroke="none"/><circle cx="33" cy="31" r="1" fill="currentColor" stroke="none"/></g></svg>',
     '#catalog-title': 'Зимняя книга идей',
     '.collection-hint': 'Уютные рецепты для тёплых вечеров',
   };
@@ -115,7 +116,7 @@
 
   apply();
   document.addEventListener('DOMContentLoaded', () => {
-    originals = Object.fromEntries(Object.keys(halloweenCopy).map(selector => [selector, document.querySelector(selector)?.innerHTML ?? '']));
+    originals = Object.fromEntries(Object.keys(winterCopy).map(selector => [selector, document.querySelector(selector)?.innerHTML ?? '']));
     const dialog = document.querySelector('#theme-dialog');
     document.querySelectorAll('.theme-toggle').forEach(button => button.addEventListener('click', () => dialog.showModal()));
     document.querySelector('#close-theme')?.addEventListener('click', () => dialog.close());
