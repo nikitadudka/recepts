@@ -37,8 +37,10 @@
   function resize() {
     if (!canvas || !ctx) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = window.innerWidth;
-    h = window.innerHeight;
+    // Measure actual CSS box of the fixed canvas (NOT window.innerWidth, which includes classic macOS scrollbars and shifts all coordinates left!).
+    const r = canvas.getBoundingClientRect();
+    w = r.width > 0 ? r.width : (document.documentElement.clientWidth || window.innerWidth);
+    h = r.height > 0 ? r.height : (document.documentElement.clientHeight || window.innerHeight);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -108,8 +110,8 @@
       const rR = Math.min(parseFloat(cs.borderTopRightRadius) || 0, halfMin);
 
       // Start/end cleanly along the rounded corner shoulder — zero sharp tips or boxy overhang.
-      const startX = rL > 2 ? Math.max(1.5, rL * 0.24) : 1.5;
-      const endX = rect.width - (rR > 2 ? Math.max(1.5, rR * 0.24) : 1.5);
+      const startX = rL > 2 ? Math.max(1.0, rL * 0.16) : 1.0;
+      const endX = rect.width - (rR > 2 ? Math.max(1.0, rR * 0.16) : 1.0);
       const span = endX - startX;
       if (span < 30) return;
 
@@ -235,6 +237,13 @@
     if (!isActive()) {
       stop();
       return;
+    }
+    // Keep canvas bitmap locked 1:1 to its actual rendered CSS box even if a scrollbar appears/disappears.
+    if (canvas) {
+      const cr = canvas.getBoundingClientRect();
+      if (cr.width > 0 && (Math.abs(cr.width - w) > 0.5 || Math.abs(cr.height - h) > 0.5)) {
+        resize();
+      }
     }
     if (now - lastDriftUpdate > 1400) {
       lastDriftUpdate = now;
