@@ -12,7 +12,7 @@ finish_error() { echo; echo "$1"; echo 'Нажмите Enter, чтобы зак�
 TASK_NODE_BIN="$(command -v node || true)"
 [ -n "$TASK_NODE_BIN" ] || finish_error 'Нужен Node.js 22.13 или новее. Установите LTS с https://nodejs.org и откройте установщик снова.'
 "$TASK_NODE_BIN" --input-type=module -e "import {DatabaseSync} from 'node:sqlite';const [a,b]=process.versions.node.split('.').map(Number);if(a<22||(a===22&&b<13))process.exit(1)" >/dev/null 2>&1 || finish_error 'Node.js не запускается или слишком старый. Установите текущую LTS-версию с https://nodejs.org.'
-for TASK_REQUIRED in server.js db/shared.js db/sqlite.js catalog.js recipes.seed.json catalog/recipes.json catalog/cocktails.json catalog/image-index.json catalog.css polish.css; do
+for TASK_REQUIRED in server.js db/shared.js db/sqlite.js catalog.js recipes.seed.json catalog/recipes.json catalog/cocktails.json catalog/image-index.json catalog.css polish.css winter.css; do
   [ -f "$TASK_SOURCE_DIR/$TASK_REQUIRED" ] || finish_error 'Сначала распакуйте весь архив, затем откройте установщик внутри распакованной папки.'
 done
 if ! launchctl print "$TASK_DOMAIN/dev.kroshka.recipes" >/dev/null 2>&1 && /usr/sbin/lsof -iTCP:3847 -sTCP:LISTEN -t >/dev/null 2>&1; then
@@ -23,7 +23,7 @@ mkdir -p "$TASK_RUNTIME_DIR/assets" "$TASK_DATA_DIR" "$TASK_BASE_DIR/logs" "$HOM
 chmod 700 "$TASK_BASE_DIR" "$TASK_DATA_DIR"
 if [ -f "$TASK_PLIST" ]; then launchctl bootout "$TASK_DOMAIN" "$TASK_PLIST" >/dev/null 2>&1 || true; fi
 mkdir -p "$TASK_RUNTIME_DIR/db"
-for TASK_FILE in server.js db/shared.js db/sqlite.js catalog.js recipes.seed.json package.json index.html app.js theme.js style.css halloween.css catalog.css polish.css manifest.webmanifest sw.js offline.html; do
+for TASK_FILE in server.js db/shared.js db/sqlite.js catalog.js recipes.seed.json package.json index.html app.js theme.js style.css halloween.css catalog.css polish.css winter.css manifest.webmanifest sw.js offline.html; do
   cp "$TASK_SOURCE_DIR/$TASK_FILE" "$TASK_RUNTIME_DIR/$TASK_FILE"
 done
 cp -R "$TASK_SOURCE_DIR/assets/." "$TASK_RUNTIME_DIR/assets/"

@@ -1,7 +1,7 @@
 /* Appearance is local to this device and never changes the family recipe book. */
 (() => {
   const key = 'kroshka-appearance';
-  const choices = ['auto', 'halloween', 'classic'];
+  const choices = ['auto', 'winter', 'halloween', 'classic'];
   let choice = 'auto';
   try { const saved = localStorage.getItem(key); if (choices.includes(saved)) choice = saved; } catch {}
   const root = document.documentElement;
@@ -11,7 +11,7 @@
   const webkit = /AppleWebKit\//.test(ua) && !/(?:Chrome|Chromium|Edg|OPR|SamsungBrowser)\//.test(ua);
   root.dataset.catMotion = webkit ? 'css' : 'smil';
   let originals;
-  const seasonalCopy = {
+  const halloweenCopy = {
     '.page-heading .eyebrow': 'ОСЕНЬ НА КУХНЕ · 20–31 ОКТЯБРЯ',
     '.page-heading h1': 'Рецепты с щепоткой <em>волшебства</em>',
     '.page-heading p': 'Любимые блюда, тёплые вечера и немного домашних чар.',
@@ -24,22 +24,72 @@
     '#catalog-title': 'Книга заклинаний',
     '.collection-hint': 'Проверенные семейные заклинания',
   };
+  const winterCopy = {
+    '.page-heading .eyebrow': 'ЗИМА НА КУХНЕ · НОВЫЙ ГОД',
+    '.page-heading h1': 'Тёплые рецепты к <em>празднику</em>',
+    '.page-heading p': 'Запах мандаринов, гирлянды и уют домашнего стола.',
+    '.hero-tag': '<svg><use href="#i-spark"/></svg> НОВЫЙ ГОД, СНЕГ И ТЕПЛО',
+    '.hero h2': 'Что приготовим<br><em>к празднику?</em>',
+    '.hero-copy p': 'За окном падает снег.<br>На кухне — мандарины и уют.',
+    '.hero-link': 'Зимние идеи из каталога <svg><use href="#i-arrow"/></svg>',
+    '.sidebar-note p': 'Пусть дома пахнет<br>корицей и праздником.',
+    '.sidebar-note>span': 'Тёплый стол.<br>Любимые рядом.',
+    '#catalog-title': 'Зимняя книга идей',
+    '.collection-hint': 'Уютные рецепты для тёплых вечеров',
+  };
+
+  function resolveSeasonalTheme(now) {
+    const month = now.getMonth();
+    const day = now.getDate();
+    if (month === 9 && day >= 20 && day <= 31) return 'halloween';
+    if (month === 11 || (month === 0 && day <= 15)) return 'winter';
+    return 'classic';
+  }
+
+  function syncSnow(theme) {
+    const layer = document.querySelector('.winter-snow');
+    if (!layer) return;
+    if (theme !== 'winter') {
+      if (layer.childElementCount) layer.replaceChildren();
+      return;
+    }
+    if (layer.childElementCount) return;
+    const count = window.innerWidth <= 680 ? 22 : 38;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < count; i++) {
+      const flake = document.createElement('span');
+      flake.className = 'snowflake';
+      const size = 2.5 + ((i * 7) % 5);
+      const left = ((i * 29) % 99) + ((i % 3) * 0.3);
+      const duration = 9 + ((i * 3) % 10);
+      const delay = -((i * 1.7) % duration);
+      const drift = (i % 2 === 0 ? 1 : -1) * (10 + ((i * 5) % 24));
+      flake.style.cssText = `left:${left}%;width:${size}px;height:${size}px;opacity:${(0.32 + ((i * 13) % 55) / 100).toFixed(2)};animation-duration:${duration}s;animation-delay:${delay}s;--drift:${drift}px`;
+      frag.append(flake);
+    }
+    layer.append(frag);
+  }
+
   function apply() {
-    const now = new Date();
-    const seasonal = now.getMonth() === 9 && now.getDate() >= 20 && now.getDate() <= 31;
-    const theme = choice === 'auto' ? (seasonal ? 'halloween' : 'classic') : choice;
+    const theme = choice === 'auto' ? resolveSeasonalTheme(new Date()) : choice;
     root.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'halloween' ? '#211a24' : '#f7f9f5');
+    const metaColor = theme === 'winter' ? '#0f1e21' : theme === 'halloween' ? '#211a24' : '#f7f9f5';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', metaColor);
+    syncSnow(theme);
     if (!originals) return;
-    for (const [selector, content] of Object.entries(theme === 'halloween' ? seasonalCopy : originals)) {
+    const map = theme === 'winter' ? winterCopy : theme === 'halloween' ? halloweenCopy : originals;
+    for (const [selector, content] of Object.entries(map)) {
       const element = document.querySelector(selector);
-      if (element) element.innerHTML = selector==='.collection-hint'&&document.querySelector('.recipe-section')?.dataset.collectionView==='trial'?'Идеи, которые хочется приготовить':content;
+      if (element) element.innerHTML = selector === '.collection-hint' && document.querySelector('.recipe-section')?.dataset.collectionView === 'trial'
+        ? 'Идеи, которые хочется приготовить'
+        : content;
     }
     document.querySelectorAll('[data-theme-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === choice)));
   }
+
   apply();
   document.addEventListener('DOMContentLoaded', () => {
-    originals = Object.fromEntries(Object.keys(seasonalCopy).map(selector => [selector, document.querySelector(selector)?.innerHTML ?? '']));
+    originals = Object.fromEntries(Object.keys(halloweenCopy).map(selector => [selector, document.querySelector(selector)?.innerHTML ?? '']));
     const dialog = document.querySelector('#theme-dialog');
     document.querySelectorAll('.theme-toggle').forEach(button => button.addEventListener('click', () => dialog.showModal()));
     document.querySelector('#close-theme')?.addEventListener('click', () => dialog.close());
@@ -51,7 +101,6 @@
     }));
     apply();
   });
-  // Also update tabs left open over the end of October or restored from sleep.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) apply(); });
   window.addEventListener('storage', event => {
     if (event.key === key) { choice = choices.includes(event.newValue) ? event.newValue : 'auto'; apply(); }

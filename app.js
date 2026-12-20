@@ -560,7 +560,7 @@ function render() {
   libraryRenderPending = false;
   const visible = filteredRecipes();
   $('.recipe-section').dataset.collectionView=state.collection;
-  $('.collection-hint').textContent=state.collection==='trial'?'Идеи, которые хочется приготовить':document.documentElement.dataset.theme==='halloween'?'Проверенные семейные заклинания':'Маленькая коллекция больших удовольствий';
+  $('.collection-hint').textContent=state.collection==='trial'?'Идеи, которые хочется приготовить':document.documentElement.dataset.theme==='winter'?'Уютные рецепты для тёплых вечеров':document.documentElement.dataset.theme==='halloween'?'Проверенные семейные заклинания':'Маленькая коллекция больших удовольствий';
   const mainRecipes=recipes.filter(r=>r.shelf!=='trial'),trialRecipes=recipes.filter(r=>r.shelf==='trial');
   $('#all-count').textContent = mainRecipes.length;
   $('#favorite-count').textContent = mainRecipes.filter(r => r.favorite).length;
