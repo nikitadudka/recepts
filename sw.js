@@ -1,5 +1,5 @@
 // Security invariant: no recipes, passwords, private photos or authenticated /api/* responses are ever cached.
-const CACHE = 'kroshka-shell-v14';
+const CACHE = 'kroshka-shell-v17';
 const SHELL_ASSETS = [
   '/offline.html',
   '/manifest.webmanifest',
@@ -9,6 +9,7 @@ const SHELL_ASSETS = [
   '/assets/family-cat-cozy.png',
   '/assets/winter-hero.webp',
   '/winter.css',
+  '/editor.css',
   '/winter-snow.js',
   '/assets/golostext-GolosText[wght].ttf',
   '/assets/manrope-Manrope[wght].ttf',

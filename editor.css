@@ -1,0 +1,903 @@
+/* Redesigned Recipe Editor UX/UI («Крошка») — Classic, Halloween & Winter themes. */
+
+.editor-dialog{
+  width:min(1040px, calc(100vw - 32px));
+  max-height:min(900px, calc(100dvh - 32px));
+  border-radius:22px;
+  padding:0;
+  overflow:hidden;
+}
+.editor-dialog[open]{
+  display:flex;
+  flex-direction:column;
+}
+#recipe-form{
+  display:flex;
+  flex-direction:column;
+  max-height:inherit;
+  min-height:0;
+  height:100%;
+  overflow:hidden;
+}
+
+/* Solid frosted sticky chrome — zero scrolled input bleed-through */
+.editor-dialog .editor-heading{
+  position:static!important;
+  top:auto!important;
+  height:auto!important;
+  flex:0 0 auto;
+  z-index:8;
+  padding:16px 26px 13px;
+  border-bottom:1px solid var(--line);
+  background:var(--paper);
+  align-items:center;
+}
+.editor-dialog .editor-heading .icon-button{margin-top:0;flex-shrink:0}
+.editor-heading .eyebrow{margin-bottom:5px;font-size:9px;letter-spacing:1.4px}
+.editor-heading h2{font-size:28px;line-height:1.15;margin:0}
+.editor-heading p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.editor-heading-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+
+/* Destination segmented switch (В книгу / На пробу) */
+.editor-shelf-switch{
+  display:inline-flex;
+  padding:3px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:var(--mint);
+  gap:2px;
+  flex-shrink:0;
+}
+.editor-shelf-btn{
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font-size:11.5px;
+  font-weight:500;
+  padding:6px 12px;
+  border-radius:7px;
+  transition:background .15s ease,color .15s ease,box-shadow .15s ease;
+  white-space:nowrap;
+}
+.editor-shelf-btn[aria-pressed=true]{
+  background:var(--paper);
+  color:var(--ink);
+  font-weight:600;
+  box-shadow:0 1px 4px rgba(0,0,0,.08);
+}
+
+/* Compact sticky section tabs with completion dots */
+.editor-dialog .editor-navigation{
+  position:static!important;
+  top:auto!important;
+  height:auto!important;
+  flex:0 0 auto;
+  z-index:7;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 26px;
+  border-bottom:1px solid var(--line);
+  background:var(--mint);
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.editor-navigation::-webkit-scrollbar{display:none}
+.editor-navigation button{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  border:1px solid transparent;
+  background:transparent;
+  padding:6px 11px;
+  border-radius:999px;
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--green);
+  white-space:nowrap;
+  transition:background .15s ease,border-color .15s ease,color .15s ease;
+}
+.editor-navigation button span{color:var(--ink);font-weight:500}
+.editor-navigation button:hover{background:rgba(128,128,128,.08)}
+.editor-navigation button.is-active{
+  background:var(--paper);
+  border-color:var(--control-line);
+}
+.editor-nav-dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  border:1.5px solid var(--control-line);
+  background:transparent;
+  transition:background .2s ease,border-color .2s ease;
+  flex-shrink:0;
+}
+.editor-navigation button.is-done .editor-nav-dot{
+  background:var(--green);
+  border-color:var(--green);
+}
+
+/* Scrollable body inside dialog */
+.editor-dialog .editor-layout{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 330px;
+  gap:0;
+  padding:0;
+}
+.editor-dialog .editor-main{
+  padding:22px 28px 34px;
+  min-width:0;
+}
+.editor-dialog .editor-aside{
+  padding:22px 24px 34px;
+  border-left:1px solid var(--line);
+  min-width:0;
+  scroll-margin-top:16px;
+}
+
+/* Section cards & fixed contrast step circles */
+.editor-dialog .form-section{
+  padding:0 0 26px;
+  margin:0 0 26px;
+  border-bottom:1px solid var(--line);
+  scroll-margin-top:16px;
+}
+.editor-dialog .form-section:last-child{
+  border-bottom:0;
+  margin-bottom:0;
+  padding-bottom:8px;
+}
+.editor-dialog .section-title{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px 11px;
+  margin-bottom:12px;
+}
+.editor-dialog .section-title>span{
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-size:11px;
+  font-weight:700;
+  flex-shrink:0;
+  background:var(--mint);
+  color:var(--green);
+  border:1px solid var(--control-line);
+}
+.editor-dialog .section-title h3{
+  margin:0;
+  font-family:var(--serif);
+  font-size:21px;
+  font-weight:400;
+  color:var(--ink);
+}
+.editor-dialog .section-title small{
+  margin-left:auto;
+  font-size:11px;
+  color:var(--muted);
+  font-weight:500;
+}
+.editor-dialog .section-hint{
+  margin:-4px 0 14px;
+  font-size:12px;
+  color:var(--muted);
+  line-height:1.45;
+}
+.section-head-actions{
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.paste-toggle-btn{
+  border:1px solid var(--control-line);
+  background:transparent;
+  color:var(--green);
+  border-radius:8px;
+  padding:5px 10px;
+  font-size:11px;
+  font-weight:600;
+  white-space:nowrap;
+  transition:background .15s ease,border-color .15s ease;
+}
+.paste-toggle-btn:hover{background:var(--mint)}
+
+/* Collapsible bulk paste drawer */
+.bulk-paste-box{
+  margin:0 0 14px;
+  padding:12px;
+  border-radius:12px;
+  border:1px dashed var(--control-line);
+  background:var(--mint);
+}
+.bulk-paste-box textarea{
+  width:100%;
+  min-height:92px;
+  padding:10px 12px;
+  border-radius:9px;
+  border:1px solid var(--control-line);
+  background:var(--paper);
+  color:var(--ink);
+  font-size:13px;
+  line-height:1.5;
+  resize:vertical;
+}
+.bulk-paste-actions{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:9px;
+  flex-wrap:wrap;
+}
+.bulk-paste-actions small{font-size:11px;color:var(--muted)}
+.bulk-paste-buttons{display:flex;gap:8px}
+.bulk-paste-buttons .button{min-height:34px;padding:0 12px;font-size:11.5px}
+
+/* Title, time presets & servings stepper */
+.editor-dialog .recipe-name-label input{
+  height:50px;
+  font-size:17px;
+  font-weight:500;
+  border-radius:11px;
+  padding:0 14px;
+}
+.editor-dialog .basic-numbers{
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,0.8fr);
+  gap:16px;
+  margin-top:16px;
+  align-items:start;
+}
+.time-presets{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-top:8px;
+}
+.time-preset-btn{
+  border:1px solid var(--line);
+  background:var(--mint);
+  color:var(--muted);
+  font-size:11px;
+  font-weight:500;
+  padding:4px 9px;
+  border-radius:999px;
+  transition:background .14s ease,border-color .14s ease,color .14s ease;
+}
+.time-preset-btn:hover,.time-preset-btn.active{
+  border-color:var(--green);
+  color:var(--green);
+  font-weight:600;
+}
+.editor-servings-stepper{
+  display:grid;
+  grid-template-columns:40px minmax(0,1fr) 40px;
+  align-items:center;
+  border:1px solid var(--control-line);
+  border-radius:10px;
+  overflow:hidden;
+  background:var(--paper);
+  height:44px;
+  margin-top:6px;
+}
+.editor-servings-stepper button{
+  height:100%;
+  border:0;
+  background:transparent;
+  color:var(--green);
+  font-size:20px;
+  line-height:1;
+  display:grid;
+  place-items:center;
+}
+.editor-servings-stepper button:hover{background:var(--mint)}
+.editor-servings-stepper input{
+  border:0!important;
+  border-radius:0!important;
+  text-align:center;
+  height:100%!important;
+  margin:0!important;
+  padding:0!important;
+  line-height:1!important;
+  font-weight:600;
+  font-size:15px;
+  background:transparent!important;
+  outline-offset:-2px;
+  -moz-appearance:textfield;
+}
+.editor-servings-stepper input::-webkit-outer-spin-button,
+.editor-servings-stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+/* Smart ingredient rows — generous unit column & zero truncation */
+.editor-dialog .ingredient-header,
+.editor-dialog .ingredient-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 82px 116px 34px;
+  gap:8px;
+  align-items:center;
+}
+.editor-dialog .ingredient-header{
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:.3px;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin:0 0 7px 2px;
+}
+.editor-dialog .ingredient-row{margin-bottom:8px}
+.editor-dialog .ingredient-row input,
+.editor-dialog .ingredient-row select{
+  height:42px;
+  border-radius:9px;
+  padding:0 10px;
+  font-size:13.5px;
+  min-width:0;
+}
+.editor-dialog .ingredient-row .ingredient-amount:disabled{
+  opacity:.42;
+  background:var(--mint);
+}
+.editor-dialog .delete-ingredient{
+  width:34px;
+  height:34px;
+  min-height:34px;
+  border-radius:8px;
+  border:1px solid transparent;
+  background:transparent;
+  color:var(--muted);
+  display:grid;
+  place-items:center;
+  padding:0;
+}
+.editor-dialog .delete-ingredient:hover{
+  color:var(--error);
+  background:rgba(163,43,39,.1);
+}
+.editor-dialog .delete-ingredient svg{width:16px;height:16px}
+.editor-dialog .add-row-button{
+  width:100%;
+  min-height:42px;
+  border-radius:10px;
+  border:1px dashed var(--control-line);
+  margin-top:4px;
+  font-size:12.5px;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+}
+.editor-dialog .keyboard-hint{
+  display:block;
+  margin-top:7px;
+  font-size:11px;
+  color:var(--muted);
+}
+
+/* Auto-growing step rows */
+.editor-dialog .step-row{
+  display:grid;
+  grid-template-columns:28px minmax(0,1fr) 32px;
+  gap:10px;
+  align-items:start;
+  margin-bottom:10px;
+}
+.editor-dialog .step-number{
+  font-family:var(--serif);
+  font-size:20px;
+  line-height:1.2;
+  padding-top:9px;
+  color:var(--green);
+  text-align:center;
+}
+.editor-dialog .step-row textarea{
+  min-height:66px;
+  border-radius:10px;
+  padding:10px 12px;
+  font-size:13.5px;
+  line-height:1.5;
+  resize:none;
+  overflow:hidden;
+}
+.editor-dialog .step-actions{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+.editor-dialog .step-actions button{
+  width:30px;
+  height:26px;
+  border-radius:7px;
+  border:1px solid var(--line);
+  background:transparent;
+  color:var(--muted);
+  display:grid;
+  place-items:center;
+  font-size:12px;
+  padding:0;
+}
+.editor-dialog .step-actions button:disabled{opacity:.28}
+.editor-dialog .step-actions button:not(:disabled):hover{
+  color:var(--ink);
+  border-color:var(--control-line);
+}
+.editor-dialog .step-actions button[data-step-action=delete]:not(:disabled):hover{
+  color:var(--error);
+  border-color:var(--error);
+}
+.editor-dialog .step-actions svg{width:13px;height:13px}
+
+/* Right aside: photo dropzone + pill meal selector + compact chips */
+.editor-dialog .photo-section h3{
+  font-family:var(--serif);
+  font-size:20px;
+  font-weight:400;
+  margin:0 0 10px;
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+}
+.editor-dialog .photo-section h3 small{font-family:'Golos Text',sans-serif;font-size:10.5px;color:var(--muted)}
+.editor-dialog button.photo-drop{
+  border-radius:14px;
+  overflow:hidden;
+  border:1.5px dashed var(--control-line);
+  display:block;
+  transition:border-color .16s ease,background .16s ease,transform .16s ease;
+}
+.editor-dialog button.photo-drop.is-dragover{
+  border-color:var(--green);
+  border-style:solid;
+  transform:scale(1.01);
+}
+.editor-dialog .photo-drop .image-preview{
+  height:164px;
+  width:100%;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+.editor-dialog .photo-drop .image-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.editor-dialog .photo-drop .image-preview svg{width:38px;height:38px}
+.editor-dialog .upload-caption{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  padding:11px 12px;
+  text-align:center;
+}
+.editor-dialog .upload-caption strong{font-size:12px}
+.editor-dialog .upload-caption>span{font-size:10.5px;color:var(--muted)}
+#remove-image{margin-top:8px;font-size:12px}
+
+.editor-dialog .category-section{
+  border:0;
+  margin:22px 0 0;
+  padding:18px 0 0;
+  border-top:1px solid var(--line);
+}
+.editor-dialog .category-section legend{
+  float:left;
+  width:100%;
+  font-family:var(--serif);
+  font-size:20px;
+  font-weight:400;
+  margin:0 0 12px;
+  padding:0;
+}
+.editor-meal-pills{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  clear:both;
+  margin:0 0 14px;
+}
+.editor-meal-pill{
+  border:1px solid var(--control-line);
+  background:transparent;
+  color:var(--muted);
+  border-radius:999px;
+  padding:6px 11px;
+  font-size:12px;
+  font-weight:500;
+  transition:background .15s ease,border-color .15s ease,color .15s ease;
+}
+.editor-meal-pill[aria-checked=true]{
+  background:var(--mint);
+  border-color:var(--green);
+  color:var(--green);
+  font-weight:600;
+}
+.editor-cat-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  clear:both;
+}
+.editor-cat-grid .editor-cat-full{grid-column:1 / -1}
+.editor-cat-grid label{font-size:11px;display:flex;flex-direction:column;gap:5px}
+.editor-cat-grid select{height:38px;border-radius:9px;padding:0 9px;font-size:12.5px}
+
+/* Compact pill chips for cooking methods & equipment (no bulky OS checkboxes!) */
+.editor-dialog .cooking-methods{
+  border:0;
+  border-top:1px solid var(--line);
+  margin:18px 0 0;
+  padding:16px 0 0;
+}
+.editor-dialog .cooking-methods legend{
+  float:left;
+  width:100%;
+  font:600 13px/1.3 'Golos Text',sans-serif;
+  letter-spacing:0;
+  margin:0 0 4px;
+  padding:0;
+}
+.editor-dialog .cooking-methods>.field-hint{
+  clear:both;
+  font-size:11px;
+  line-height:1.4;
+  margin:0 0 10px;
+}
+.editor-dialog .method-options{
+  clear:both;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:7px;
+}
+.editor-dialog .form-body .method-option{
+  position:relative;
+  flex:0 0 auto!important;
+  width:auto!important;
+  display:inline-flex!important;
+  align-items:center;
+  min-height:34px!important;
+  padding:6px 12px!important;
+  gap:0!important;
+  border-radius:999px!important;
+  border:1px solid var(--control-line);
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,color .15s ease;
+  user-select:none;
+}
+.editor-dialog .form-body .method-option input[type=checkbox]{
+  position:absolute;
+  opacity:0;
+  width:1px;
+  height:1px;
+  margin:0;
+  pointer-events:none;
+}
+.editor-dialog .form-body .method-option:focus-within{
+  outline:2px solid var(--focus);
+  outline-offset:2px;
+}
+.editor-dialog .form-body .method-option>span{
+  font-size:12px;
+  line-height:1.2;
+  white-space:nowrap;
+  color:var(--ink);
+}
+.editor-dialog .form-body .method-option:has(input:checked){
+  font-weight:600;
+}
+.editor-dialog .preparation-section .method-option{
+  border-radius:10px;
+  padding:8px 13px;
+}
+.editor-dialog .nutrition-section{
+  margin-top:18px;
+  padding-top:16px;
+  border-top:1px solid var(--line);
+}
+.editor-dialog .nutrition-section summary{
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+}
+.editor-dialog .nutrition-section .nutrition-form{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+  margin-top:10px;
+}
+.editor-dialog .nutrition-section input{
+  height:38px;
+  border-radius:9px;
+  padding:0 10px;
+  font-size:13px;
+}
+
+/* Sticky footer with prominent always-visible error bar */
+.editor-footer-wrap{
+  flex:0 0 auto;
+  position:relative;
+  z-index:8;
+  border-top:1px solid var(--line);
+  background:var(--paper);
+}
+.editor-footer-wrap>#form-error:not(:empty){
+  margin:0;
+  padding:9px 26px;
+  font-size:12.5px;
+  font-weight:500;
+  border-bottom:1px solid var(--line);
+  background:rgba(163,43,39,.09);
+  color:var(--error);
+}
+.editor-dialog .editor-footer{
+  position:static!important;
+  border-top:0;
+  padding:12px 26px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.editor-save-hint{font-size:11.5px;color:var(--muted);margin-right:auto}
+.editor-dialog .editor-footer .button{min-height:42px;border-radius:10px;padding:0 16px}
+.editor-dialog .editor-footer .button.primary{min-width:170px}
+
+/* ---- Winter theme exact harmony (solid chrome, crisp gold circles, glowing pills) ---- */
+[data-theme=winter] .editor-dialog{
+  background:#0e2024;
+  border-color:rgba(242,207,132,.36);
+}
+[data-theme=winter] .editor-dialog .editor-heading,
+[data-theme=winter] .editor-footer-wrap{
+  background:#112529;
+  border-color:rgba(242,207,132,.18);
+}
+[data-theme=winter] .editor-dialog .editor-footer{background:#112529}
+[data-theme=winter] .editor-dialog .editor-navigation{
+  background:#0c1c1f;
+  border-color:rgba(242,207,132,.15);
+}
+[data-theme=winter] .editor-shelf-switch{
+  background:#0a171a;
+  border-color:rgba(242,207,132,.25);
+}
+[data-theme=winter] .editor-shelf-btn[aria-pressed=true]{
+  background:#214046;
+  color:#fae0a0;
+  box-shadow:inset 0 0 0 1px rgba(240,202,124,.5);
+}
+[data-theme=winter] .editor-navigation button{color:#f0ca7c}
+[data-theme=winter] .editor-navigation button span{color:#dce9e5}
+[data-theme=winter] .editor-navigation button.is-active{
+  background:#193439;
+  border-color:rgba(240,202,124,.55);
+}
+[data-theme=winter] .editor-navigation button.is-done .editor-nav-dot{
+  background:#f0ca7c;
+  border-color:#f0ca7c;
+  box-shadow:0 0 8px rgba(240,202,124,.55);
+}
+/* Fixes the white-on-white unreadable 01/02/03 circles! */
+[data-theme=winter] .editor-dialog .section-title>span{
+  background:#173237;
+  color:#f7d894;
+  border-color:rgba(242,207,132,.52);
+}
+[data-theme=winter] .editor-dialog .section-title h3,
+[data-theme=winter] .editor-dialog .photo-section h3,
+[data-theme=winter] .editor-dialog .category-section legend,
+[data-theme=winter] .editor-dialog .cooking-methods legend,
+[data-theme=winter] .editor-dialog .nutrition-section summary{
+  color:#faf3e6;
+}
+[data-theme=winter] .editor-dialog .section-title small,
+[data-theme=winter] .editor-dialog .section-hint,
+[data-theme=winter] .editor-dialog .keyboard-hint,
+[data-theme=winter] .editor-save-hint{color:#b5ccc6}
+[data-theme=winter] .editor-dialog .editor-aside,
+[data-theme=winter] .editor-dialog .form-section,
+[data-theme=winter] .editor-dialog .category-section,
+[data-theme=winter] .editor-dialog .cooking-methods,
+[data-theme=winter] .editor-dialog .nutrition-section{
+  border-color:rgba(242,207,132,.14);
+}
+[data-theme=winter] .paste-toggle-btn{
+  border-color:rgba(240,202,124,.45);
+  color:#fae0a0;
+}
+[data-theme=winter] .paste-toggle-btn:hover{background:rgba(240,202,124,.14)}
+[data-theme=winter] .bulk-paste-box{
+  background:#132a2e;
+  border-color:rgba(240,202,124,.4);
+}
+[data-theme=winter] .bulk-paste-box textarea{
+  background:#0a171a;
+  color:#faf3e6;
+  border-color:#4c7371;
+}
+[data-theme=winter] .time-preset-btn{
+  background:#12282c;
+  border-color:#35585b;
+  color:#c9dbd6;
+}
+[data-theme=winter] .time-preset-btn:hover,
+[data-theme=winter] .time-preset-btn.active{
+  background:rgba(240,202,124,.18);
+  border-color:#f0ca7c;
+  color:#fae0a0;
+}
+[data-theme=winter] .editor-servings-stepper{
+  background:#0c1a1d;
+  border-color:#739c9a;
+}
+[data-theme=winter] .editor-servings-stepper button{color:#f5d590}
+[data-theme=winter] .editor-servings-stepper button:hover{background:#1c383d}
+[data-theme=winter] .editor-servings-stepper input{color:#faf3e6}
+[data-theme=winter] .editor-meal-pill{
+  background:#102327;
+  border-color:#4c7371;
+  color:#d3e3df;
+}
+[data-theme=winter] .editor-meal-pill[aria-checked=true]{
+  background:linear-gradient(120deg,rgba(240,202,124,.24),rgba(34,66,71,.9));
+  border-color:#f0ca7c;
+  color:#fce2a2;
+}
+[data-theme=winter] .editor-dialog .form-body .method-option{
+  background:#102327;
+  border-color:#4c7371;
+}
+[data-theme=winter] .editor-dialog .form-body .method-option:has(input:checked){
+  background:linear-gradient(120deg,rgba(240,202,124,.22),rgba(34,66,71,.92));
+  border-color:#f0ca7c;
+}
+[data-theme=winter] .editor-dialog .form-body .method-option:has(input:checked)>span{color:#fce2a2}
+[data-theme=winter] .editor-dialog button.photo-drop.is-dragover{
+  border-color:#f0ca7c;
+  background:#1b383d;
+}
+[data-theme=winter] .editor-dialog .delete-ingredient:hover{
+  color:#ffafa6;
+  background:rgba(255,138,128,.14);
+}
+[data-theme=winter] .editor-dialog .step-actions button{
+  background:#102327;
+  border-color:#2c4d51;
+  color:#c5d8d3;
+}
+[data-theme=winter] .editor-footer-wrap>#form-error:not(:empty){
+  background:#361c1d;
+  color:#ffc1ba;
+  border-color:rgba(255,160,150,.3);
+}
+[data-theme=winter] .editor-dialog .ingredient-row .ingredient-amount:disabled{
+  background:#122529;
+}
+
+/* ---- Halloween theme parity ---- */
+[data-theme=halloween] .editor-dialog .editor-heading,
+[data-theme=halloween] .editor-footer-wrap,
+[data-theme=halloween] .editor-dialog .editor-footer{background:#2c2130}
+[data-theme=halloween] .editor-dialog .editor-navigation{background:#221926}
+[data-theme=halloween] .editor-dialog .section-title>span{
+  background:#3d2d40;
+  color:#f0c489;
+  border-color:#9e7452;
+}
+[data-theme=halloween] .editor-meal-pill[aria-checked=true],
+[data-theme=halloween] .editor-dialog .form-body .method-option:has(input:checked){
+  background:#463242;
+  border-color:#e4ad69;
+  color:#f7dfb9;
+}
+[data-theme=halloween] .editor-footer-wrap>#form-error:not(:empty){
+  background:#45242c;
+  color:#ffb8b8;
+}
+
+/* ---- Full-screen sleek mobile editor (compact chrome + 2-row ingredient cards!) ---- */
+@media(max-width:780px){
+  .editor-dialog{
+    width:100vw;
+    max-width:100vw;
+    height:100dvh;
+    max-height:100dvh;
+    border-radius:0;
+    border:0;
+    margin:0;
+  }
+  .editor-dialog .editor-heading{
+    padding:12px 14px 10px!important;
+    height:auto!important;
+    gap:10px;
+  }
+  .editor-heading .eyebrow,
+  .editor-heading p{display:none}
+  .editor-heading-top{flex-wrap:wrap;gap:6px 10px}
+  .editor-heading h2{font-size:19px}
+  .editor-heading .icon-button{width:34px;height:34px;min-height:34px}
+  .editor-shelf-btn{padding:4px 9px;font-size:11px}
+
+  .editor-dialog .editor-navigation{
+    padding:7px 12px!important;
+    gap:4px!important;
+    justify-content:space-between;
+  }
+  .editor-navigation button{
+    padding:5px 8px;
+    font-size:10.5px;
+    gap:5px;
+  }
+  .editor-navigation button>span.nav-num{display:none}
+
+  .editor-dialog .editor-layout{
+    grid-template-columns:1fr;
+  }
+  .editor-dialog .editor-main{
+    padding:16px 14px 18px;
+  }
+  .editor-dialog .editor-aside{
+    border-left:0;
+    border-top:1px solid var(--line);
+    padding:18px 14px 24px;
+    margin-top:0;
+  }
+  .editor-dialog .basic-numbers{
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .time-presets{gap:4px}
+  .time-preset-btn{padding:4px 8px;font-size:10.5px}
+
+  /* Smart 2-row mobile ingredient layout: full-width name + generous amount/unit/delete row */
+  .editor-dialog .ingredient-header{display:none}
+  .editor-dialog .ingredient-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) 36px;
+    grid-template-areas:
+      "name name del"
+      "amt unit unit";
+    gap:6px 8px;
+    padding:9px;
+    border-radius:11px;
+    border:1px solid var(--line);
+    background:rgba(128,128,128,.04);
+    margin-bottom:9px;
+  }
+  .editor-dialog .ingredient-row .ingredient-name{grid-area:name;font-size:15px!important}
+  .editor-dialog .ingredient-row .ingredient-amount{grid-area:amt;font-size:15px!important}
+  .editor-dialog .ingredient-row .ingredient-unit{grid-area:unit;font-size:14px!important}
+  .editor-dialog .ingredient-row .delete-ingredient{grid-area:del;width:36px;height:36px}
+  [data-theme=winter] .editor-dialog .ingredient-row{
+    background:rgba(18,38,42,.55);
+    border-color:rgba(242,207,132,.14);
+  }
+  .editor-dialog .keyboard-hint{display:none}
+  .editor-dialog .step-row{
+    grid-template-columns:22px minmax(0,1fr) 30px;
+    gap:7px;
+  }
+  .editor-dialog .step-row textarea{font-size:15px!important;min-height:76px}
+  .editor-dialog .step-number{font-size:16px}
+  .editor-dialog .photo-drop .image-preview{height:150px}
+
+  .editor-footer-wrap>#form-error:not(:empty){padding:8px 14px;font-size:12px}
+  .editor-dialog .section-head-actions{
+    margin-left:auto;
+    gap:7px;
+  }
+  .editor-dialog .section-title small{white-space:nowrap;font-size:10.5px}
+  .editor-dialog .paste-toggle-btn{padding:4px 8px;font-size:10.5px}
+  .editor-dialog .editor-footer{
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    gap:8px;
+  }
+  .editor-save-hint{display:none}
+  .editor-dialog .editor-footer .button{min-height:44px;font-size:12.5px}
+  .editor-dialog .editor-footer .button.primary{flex:1;min-width:0}
+  .editor-dialog .editor-footer #save-copy:not([hidden]){flex-basis:100%}
+}

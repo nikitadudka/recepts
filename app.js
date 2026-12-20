@@ -636,16 +636,113 @@ function showRecipe(id) {
 }
 function addIngredientRow(data = {name:'',amount:'',unit:'г'}) {
   const row = document.createElement('div'); row.className = 'ingredient-row';
-  row.innerHTML = `<input class="ingredient-name" aria-label="Ингредиент" placeholder="Например, чечевица" required maxlength="100" value="${escapeHTML(data.name)}"><input class="ingredient-amount" aria-label="Количество" type="number" min="0.1" max="100000" step="0.001" inputmode="decimal" placeholder="100" value="${escapeHTML(data.amount)}"><select class="ingredient-unit" aria-label="Единица измерения">${['г','мл','шт','ч. л.','ст. л.','стакан','зубчик','пучок','щепотка','головка','банка','пакетик','упаковка','пачка','горсть','веточка','ломтик','стебель','капля','по вкусу'].map(unit => `<option ${unit === data.unit ? 'selected' : ''}>${unit}</option>`).join('')}</select><button type="button" class="delete-ingredient" aria-label="Удалить ингредиент">${icon('close')}</button>`;
+  row.innerHTML = `<input class="ingredient-name" aria-label="Ингредиент" placeholder="Например, чечевица" maxlength="100" value="${escapeHTML(data.name)}"><input class="ingredient-amount" aria-label="Количество" type="number" min="0.1" max="100000" step="0.001" inputmode="decimal" placeholder="100" value="${escapeHTML(data.amount)}"><select class="ingredient-unit" aria-label="Единица измерения">${['г','мл','шт','ч. л.','ст. л.','стакан','зубчик','пучок','щепотка','головка','банка','пакетик','упаковка','пачка','горсть','веточка','ломтик','стебель','капля','по вкусу'].map(unit => `<option ${unit === data.unit ? 'selected' : ''}>${unit}</option>`).join('')}</select><button type="button" class="delete-ingredient" aria-label="Удалить ингредиент">${icon('close')}</button>`;
   $('#ingredient-rows').append(row);
   updateIngredientRequirement(row);
   updateIngredientCount();
 }
 function updateIngredientRequirement(row) {
   const byTaste = $('.ingredient-unit',row).value === 'по вкусу';
-  $('.ingredient-amount',row).required = !byTaste;
-  $('.ingredient-amount',row).disabled = byTaste;
-  if (byTaste) $('.ingredient-amount',row).value = '';
+  const amount = $('.ingredient-amount',row);
+  amount.required = false;
+  amount.disabled = byTaste;
+  amount.placeholder = byTaste ? '—' : '100';
+  if (byTaste) amount.value = '';
+}
+function autoResizeStep(textarea) {
+  if (!textarea) return;
+  textarea.style.height = 'auto';
+  textarea.style.height = Math.max(66, textarea.scrollHeight) + 'px';
+}
+function syncEditorControls() {
+  const form = $('#recipe-form');
+  if (!form) return;
+  const meal = form.elements.meal.value;
+  $$('[data-meal-pill]').forEach(btn => btn.setAttribute('aria-checked', String(btn.dataset.mealPill === meal)));
+  $$('[data-shelf-choice]').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.shelfChoice === editingShelf)));
+  const saveHint = $('#editor-save-hint');
+  if (saveHint) saveHint.textContent = editingShelf === 'trial' ? 'Сохранится в «Блюда на пробу»' : 'Сохранится в семейной книге';
+  const timeVal = form.elements.time.value;
+  $$('[data-time-preset]').forEach(btn => btn.classList.toggle('active', btn.dataset.timePreset === timeVal));
+  const basicsDone = !!form.elements.title.value.trim() && Number(timeVal) >= 1;
+  const ingDone = $$('.ingredient-name').some(el => el.value.trim());
+  const stepDone = $$('.step-text').some(el => el.value.trim());
+  const detailsDone = !!draftImage || $$('input[name=cookingMethods]:checked, input[name=equipment]:checked', form).length > 0 || form.elements.isPreparation.checked;
+  const doneMap = { 'recipe-basics': basicsDone, 'recipe-ingredients': ingDone, 'recipe-steps': stepDone, 'recipe-settings': detailsDone };
+  $$('[data-editor-section]').forEach(btn => btn.classList.toggle('is-done', !!doneMap[btn.dataset.editorSection]));
+}
+const allowedUnits = ['г','мл','шт','ч. л.','ст. л.','стакан','зубчик','пучок','щепотка','головка','банка','пакетик','упаковка','пачка','горсть','веточка','ломтик','стебель','капля','по вкусу'];
+function mapUnitToken(raw) {
+  const u = String(raw || '').toLowerCase().replace(/\s+/g,' ').trim().replace(/\.$/,'');
+  if (/^(?:г|гр|грамм\p{L}*)$/u.test(u)) return 'г';
+  if (/^(?:кг|килограмм\p{L}*)$/u.test(u)) return { unit: 'г', mult: 1000 };
+  if (/^(?:мл|миллилитр\p{L}*)$/u.test(u)) return 'мл';
+  if (/^(?:л|литр\p{L}*)$/u.test(u)) return { unit: 'мл', mult: 1000 };
+  if (/^(?:шт|штук\p{L}*)$/u.test(u)) return 'шт';
+  if (/^(?:ч\.?\s*л|чайн\p{L}*\s*лож\p{L}*)$/u.test(u)) return 'ч. л.';
+  if (/^(?:ст\.?\s*л|столов\p{L}*\s*лож\p{L}*)$/u.test(u)) return 'ст. л.';
+  if (/^стакан\p{L}*$/u.test(u)) return 'стакан';
+  if (/^зубч\p{L}*|^зуб\p{L}*$/u.test(u)) return 'зубчик';
+  if (/^пуч\p{L}*$/u.test(u)) return 'пучок';
+  if (/^щепот\p{L}*$/u.test(u)) return 'щепотка';
+  if (/^голов\p{L}*$/u.test(u)) return 'головка';
+  if (/^бан\p{L}*$/u.test(u)) return 'банка';
+  if (/^пакет\p{L}*$/u.test(u)) return 'пакетик';
+  if (/^упак\p{L}*$/u.test(u)) return 'упаковка';
+  if (/^пач\p{L}*$/u.test(u)) return 'пачка';
+  if (/^горст\p{L}*$/u.test(u)) return 'горсть';
+  if (/^веточ\p{L}*|^ветк\p{L}*$/u.test(u)) return 'веточка';
+  if (/^ломт\p{L}*|^кусоч\p{L}*$/u.test(u)) return 'ломтик';
+  if (/^стебл\p{L}*|^стебел\p{L}*$/u.test(u)) return 'стебель';
+  if (/^кап\p{L}*$/u.test(u)) return 'капля';
+  return null;
+}
+function parseNumericAmount(token) {
+  const s = String(token || '').replace('½','0.5').replace('¼','0.25').replace('¾','0.75').replace(',','.').trim();
+  const range = /^(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)$/.exec(s);
+  if (range) return Number(range[1]);
+  const num = Number(s);
+  return Number.isFinite(num) && num > 0 ? num : null;
+}
+function parseIngredientsText(raw) {
+  const lines = String(raw || '').split('\n').map(l => l.replace(/^[\s•·\-–—*]+/, '').trim()).filter(Boolean);
+  const parsed = [];
+  for (const line of lines) {
+    if (/по\s+вкусу/i.test(line)) {
+      const name = line.replace(/\s*[-–—:,]?\s*по\s+вкусу\.?\s*$/i, '').trim().slice(0,100);
+      if (name) parsed.push({ name, amount: '', unit: 'по вкусу' });
+      continue;
+    }
+    const unitPat = '(?:ч\\.?\\s*л\\.?|ст\\.?\\s*л\\.?|гр\\.?|кг\\.?|мл\\.?|литр\\p{L}*|миллилитр\\p{L}*|килограмм\\p{L}*|грамм\\p{L}*|шт\\.?|штук\\p{L}*|стакан\\p{L}*|зубч\\p{L}*|пуч\\p{L}*|щепот\\p{L}*|голов\\p{L}*|бан\\p{L}*|пакет\\p{L}*|упак\\p{L}*|пач\\p{L}*|горст\\p{L}*|веточ\\p{L}*|ветк\\p{L}*|ломт\\p{L}*|кусоч\\p{L}*|стебел\\p{L}*|стебл\\p{L}*|кап\\p{L}*|г|л)';
+    const reTrailing = new RegExp(`^(.+?)\\s*(?:[-–—:,]|\\s)\\s*([\\d½¼¾.,–—-]+)\\s*(${unitPat})?\\.?$`, 'iu');
+    const reLeading = new RegExp(`^([\\d½¼¾.,–—-]+)\\s*(${unitPat})\\.?\\s+(.+)$`, 'iu');
+    let m = reLeading.exec(line);
+    if (m) {
+      const val = parseNumericAmount(m[1]);
+      const mapped = mapUnitToken(m[2]);
+      const unit = mapped && typeof mapped === 'object' ? mapped.unit : (mapped || 'г');
+      const amount = val !== null ? (mapped && typeof mapped === 'object' ? val * mapped.mult : val) : '';
+      const name = m[3].replace(/^[-–—:,\s]+/, '').trim().slice(0,100);
+      if (name) { parsed.push({ name, amount: amount === '' ? '' : String(Math.round(amount * 1000) / 1000), unit }); continue; }
+    }
+    m = reTrailing.exec(line);
+    if (m) {
+      const name = m[1].trim().slice(0,100);
+      const val = parseNumericAmount(m[2]);
+      const mapped = m[3] ? mapUnitToken(m[3]) : null;
+      const unit = mapped && typeof mapped === 'object' ? mapped.unit : (mapped || (val !== null ? 'шт' : 'по вкусу'));
+      const amount = val !== null && unit !== 'по вкусу' ? (mapped && typeof mapped === 'object' ? val * mapped.mult : val) : '';
+      if (name) { parsed.push({ name, amount: amount === '' ? '' : String(Math.round(amount * 1000) / 1000), unit: allowedUnits.includes(unit) ? unit : 'г' }); continue; }
+    }
+    parsed.push({ name: line.slice(0,100), amount: '', unit: 'по вкусу' });
+  }
+  return parsed;
+}
+function parseStepsText(raw) {
+  return String(raw || '')
+    .split(/\n+/)
+    .map(l => l.replace(/^\s*(?:\d+[.)]\s*|шаг\s*\d+[:.)]?\s*|[•·\-–—*]\s*)/i, '').trim())
+    .filter(Boolean);
 }
 function updateImagePreview() {
   $('#image-preview').innerHTML = draftImage ? photo(draftImage,'Фото рецепта','eager') : icon('bowl');
@@ -656,14 +753,16 @@ function readIngredients() { return $$('.ingredient-row').map(row => ({name:$('.
 function updateIngredientCount() { const count=$$('.ingredient-row').length;$('#ingredient-count').textContent=`${count} ${count%10===1&&count%100!==11?'ингредиент':count%10>=2&&count%10<=4&&!(count%100>=12&&count%100<=14)?'ингредиента':'ингредиентов'}`; }
 function addStep(value='') {
   const row=document.createElement('div');row.className='step-row';
-  row.innerHTML=`<span class="step-number"></span><textarea class="step-text" aria-label="Описание шага" required maxlength="15000" rows="3" placeholder="Что нужно сделать? Например, промойте чечевицу и нарежьте овощи.">${escapeHTML(value)}</textarea><div class="step-actions"><button type="button" data-step-action="up" aria-label="Переместить шаг выше">↑</button><button type="button" data-step-action="down" aria-label="Переместить шаг ниже">↓</button><button type="button" data-step-action="delete" aria-label="Удалить шаг">${icon('close')}</button></div>`;
-  $('#step-rows').append(row);renumberSteps();
+  row.innerHTML=`<span class="step-number"></span><textarea class="step-text" aria-label="Описание шага" maxlength="15000" rows="2" placeholder="Что нужно сделать? Например, промойте чечевицу и нарежьте овощи.">${escapeHTML(value)}</textarea><div class="step-actions"><button type="button" data-step-action="up" aria-label="Переместить шаг выше">↑</button><button type="button" data-step-action="down" aria-label="Переместить шаг ниже">↓</button><button type="button" data-step-action="delete" aria-label="Удалить шаг">${icon('close')}</button></div>`;
+  $('#step-rows').append(row);renumberSteps();autoResizeStep($('.step-text',row));
 }
 function renumberSteps() { $$('.step-row').forEach((row,index,rows)=>{ $('.step-number',row).textContent=String(index+1).padStart(2,'0');$('.step-text',row).setAttribute('aria-label',`Шаг ${index+1}`);$('[data-step-action=up]',row).disabled=index===0;$('[data-step-action=down]',row).disabled=index===rows.length-1;$('[data-step-action=delete]',row).disabled=rows.length===1;}); }
 function closeEditor() { if(formDirty&&!confirm('Закрыть рецепт без сохранения изменений?'))return; $('#editor-dialog').close(); }
 function openEditor(id=null) {
   const recipe=recipes.find(r=>r.id===id);editingShelf=recipe?.shelf??(state.collection==='trial'?'trial':'main');editingId=recipe?id:null;editingSnapshot=recipe?JSON.stringify(recipe):null;imageRevision++;
   $('#recipe-form').reset();clearFieldErrors();$('#photo-error').textContent='';$('[data-announcement]',$('#editor-dialog')).textContent='';$('#form-error').textContent='';$('#save-copy').hidden=true;
+  $('#paste-ingredients-box').hidden=true;$('#toggle-paste-ingredients').setAttribute('aria-expanded','false');$('#paste-ingredients-text').value='';
+  $('#paste-steps-box').hidden=true;$('#toggle-paste-steps').setAttribute('aria-expanded','false');$('#paste-steps-text').value='';
   $('#editor-title').textContent=recipe?'Редактировать рецепт':'Новый рецепт';
   $('#ingredient-rows').replaceChildren();$('#step-rows').replaceChildren();
   if(recipe){for(const key of ['title','time','servings','meal','size','macro','meat','calories','protein','fat','carbs'])$('#recipe-form').elements[key].value=recipe[key]??'';recipe.ingredients.forEach(addIngredientRow);(Array.isArray(recipe.steps)?recipe.steps:recipe.instructions.split('\n')).filter(step=>step.trim()).forEach(addStep);}
@@ -673,10 +772,14 @@ function openEditor(id=null) {
   $('#recipe-form').elements.isPreparation.checked=!!recipe?.isPreparation;
   $('#nutrition-details').open=!!recipe&&['calories','protein','fat','carbs'].some(key=>recipe[key]!==null&&recipe[key]!==undefined);
   draftImage=recipe?.image||'';draftUpload=null;updateImagePreview();formDirty=false;
-  $('#recipe-dialog').close();$('#editor-dialog').showModal();$('#editor-dialog').scrollTop=0;
+  $('#recipe-dialog').close();$('#editor-dialog').showModal();
+  const layout=$('.editor-layout');if(layout)layout.scrollTop=0;
+  $$('.step-text').forEach(autoResizeStep);
+  syncEditorControls();
+  $$('[data-editor-section]').forEach((btn,idx)=>btn.classList.toggle('is-active',idx===0));
 }
 $('#add-recipe').addEventListener('click',() => openEditor());
-$('#empty-add').addEventListener('click',()=>{if(state.collection==='trial'){openCatalog();return;}const meal=$('#filter-meal').value;openEditor();if(meal)$('#recipe-form').elements.meal.value=meal;});
+$('#empty-add').addEventListener('click',()=>{if(state.collection==='trial'){openCatalog();return;}const meal=$('#filter-meal').value;openEditor();if(meal){$('#recipe-form').elements.meal.value=meal;syncEditorControls();}});
 $('.brand').addEventListener('click',event => { event.preventDefault(); state.collection = 'all'; state.query = ''; $('#search').value = ''; resetFilters(); window.scrollTo({top:0,behavior:'smooth'}); });
 $('.mobile-brand').addEventListener('click',event => { event.preventDefault(); window.scrollTo({top:0,behavior:'smooth'}); });
 $('#search').addEventListener('input',event => { state.query = event.target.value; render(); });
@@ -691,8 +794,8 @@ for (const view of ['grid','list']) $(`#${view}-view`).addEventListener('click',
 $('#empty-action').addEventListener('click',() => { if (!recipes.length) openEditor(); else { state.collection = state.collection==='trial'&&recipes.some(r=>r.shelf==='trial')?'trial':'all'; state.query = ''; $('#search').value = ''; resetFilters(); } });
 $('#inspire').addEventListener('click',openCatalog);
 $('#add-ingredient').addEventListener('click',() => { addIngredientRow();formDirty=true; $$('.ingredient-name').at(-1).focus(); });
-$('#ingredient-rows').addEventListener('change',event => { if (event.target.matches('.ingredient-unit')) updateIngredientRequirement(event.target.closest('.ingredient-row')); });
-$('#ingredient-rows').addEventListener('click',event => { const button = event.target.closest('.delete-ingredient'); if (!button) return; if ($$('.ingredient-row').length > 1) {button.closest('.ingredient-row').remove();formDirty=true;updateIngredientCount();} else toast('Оставьте хотя бы один ингредиент'); });
+$('#ingredient-rows').addEventListener('change',event => { if (event.target.matches('.ingredient-unit')) updateIngredientRequirement(event.target.closest('.ingredient-row')); syncEditorControls(); });
+$('#ingredient-rows').addEventListener('click',event => { const button = event.target.closest('.delete-ingredient'); if (!button) return; if ($$('.ingredient-row').length > 1) {button.closest('.ingredient-row').remove();formDirty=true;updateIngredientCount();syncEditorControls();} else toast('Оставьте хотя бы один ингредиент'); });
 document.addEventListener('click',async event => {
   const close = event.target.closest('.close-dialog'); if (close) { const dialog=close.closest('dialog');if(dialog.id==='editor-dialog')closeEditor();else dialog.close();return; }
   const promoteTrial=event.target.closest('[data-promote-trial]');if(promoteTrial){trialAction(promoteTrial.dataset.promoteTrial,true);return;}
@@ -855,6 +958,7 @@ $('#recipe-sync-action').addEventListener('click',() => {
   dialog.scrollTop = scrollTop;
 });
 $('#editor-dialog').addEventListener('close',() => {imageRevision++;});
+window.addEventListener('resize',() => { if ($('#editor-dialog').open) $$('.step-text').forEach(autoResizeStep); });
 $('#editor-dialog').addEventListener('cancel',event=>{event.preventDefault();closeEditor();});
 document.addEventListener('keydown',event => { if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName) && !document.querySelector('dialog[open]')) { event.preventDefault(); $('#search').focus(); } });
 function clearFieldErrors() {
@@ -872,15 +976,47 @@ $('#recipe-form').addEventListener('submit',async event => {
   event.preventDefault();
   const form = event.currentTarget;
   const title = form.elements.title.value.trim();
-  const steps=$$('.step-text').map(input=>input.value.trim()).filter(Boolean);
-  const instructions=steps.join('\n');
-  const ingredients = readIngredients();
+  const stepInputs = $$('.step-text');
+  const steps = stepInputs.map(input => input.value.trim()).filter(Boolean);
+  const instructions = steps.join('\n');
+  const ingRows = $$('.ingredient-row').filter(row => $('.ingredient-name',row).value.trim() || ($('.ingredient-amount',row).value && $('.ingredient-unit',row).value !== 'по вкусу'));
+  const ingredients = ingRows.map(row => ({name:$('.ingredient-name',row).value.trim(),amount:$('.ingredient-amount',row).value,unit:$('.ingredient-unit',row).value}));
   clearFieldErrors();$('#form-error').textContent = '';
-  const emptyFields = [form.elements.title,...$$('.ingredient-name'),...$$('.step-text')].filter(field => !field.value.trim());
-  if (emptyFields.length) {
-    $('#form-error').textContent = 'Заполните название, ингредиенты и описание приготовления.';
-    emptyFields.forEach(field => {field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby','form-error');});
-    emptyFields[0].focus();return;
+  const badFields = [];
+  if (!title) badFields.push(form.elements.title);
+  const timeNum = Number(form.elements.time.value);
+  if (!form.elements.time.value || !Number.isFinite(timeNum) || timeNum < 1 || timeNum > 2880) badFields.push(form.elements.time);
+  const servNum = Number(form.elements.servings.value);
+  if (!form.elements.servings.value || !Number.isFinite(servNum) || servNum < 1 || servNum > 100) badFields.push(form.elements.servings);
+  if (!ingredients.length) badFields.push($('.ingredient-name') || form.elements.title);
+  ingRows.forEach(row => {
+    const nameEl = $('.ingredient-name',row);
+    const amtEl = $('.ingredient-amount',row);
+    const unitEl = $('.ingredient-unit',row);
+    if (!nameEl.value.trim()) badFields.push(nameEl);
+    if (unitEl.value !== 'по вкусу') {
+      const val = Number(amtEl.value);
+      if (amtEl.value === '' || !Number.isFinite(val) || val <= 0) badFields.push(amtEl);
+    }
+  });
+  if (!steps.length) badFields.push(stepInputs[0] || form.elements.title);
+  if (badFields.length) {
+    const msg = !title
+      ? 'Укажите название блюда.'
+      : badFields.includes(form.elements.time)
+        ? 'Укажите время приготовления от 1 до 2880 минут.'
+        : badFields.includes(form.elements.servings)
+          ? 'Укажите количество порций от 1 до 100.'
+          : !ingredients.length
+            ? 'Добавьте хотя бы один ингредиент.'
+            : !steps.length
+              ? 'Опишите хотя бы один шаг приготовления.'
+              : 'Проверьте название и количество у заполненных ингредиентов.';
+    $('#form-error').textContent = msg;
+    badFields.forEach(field => {field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby','form-error');});
+    badFields[0].scrollIntoView({behavior:'smooth',block:'center'});
+    badFields[0].focus({preventScroll:true});
+    return;
   }
   const existing = recipes.find(r => r.id === editingId);
   const snapshot = editingSnapshot;
@@ -902,14 +1038,17 @@ $('#recipe-form').addEventListener('submit',async event => {
   const imageAttempt = imageRevision;
   const editorIsCurrent = () => generation === libraryGeneration && imageAttempt === imageRevision && $('#editor-dialog').open;
   const saveButton = $('[type=submit]',form);
+  const originalSaveHtml = saveButton.innerHTML;
+  const restoreSave = () => { saveButton.disabled = false; saveButton.innerHTML = originalSaveHtml; };
   saveButton.disabled = true;
+  saveButton.textContent = authState.photosEnabled && draftUpload && !draftUpload.reference ? 'Загружаем фото…' : 'Сохраняем…';
   const upload = authState.photosEnabled && draftUpload;
   if (upload) {
     try {
       if (!upload.reference) {
         const blob = await (await fetch(recipe.image)).blob();
         if (!editorIsCurrent()) {
-          if (generation === libraryGeneration) saveButton.disabled = false;
+          if (generation === libraryGeneration) restoreSave();
           return;
         }
         const result = await api('/api/photos/' + upload.id, {
@@ -919,13 +1058,14 @@ $('#recipe-form').addEventListener('submit',async event => {
         upload.reference = result.image;
       }
       recipe.image = upload.reference;
-      if (!editorIsCurrent()) { saveButton.disabled = false;return; }
+      if (!editorIsCurrent()) { restoreSave();return; }
     } catch(error) {
       if (editorIsCurrent()) $('#form-error').textContent = error.message;
-      if (generation === libraryGeneration) saveButton.disabled = false;
+      if (generation === libraryGeneration) restoreSave();
       return;
     }
   }
+  saveButton.textContent = 'Сохраняем…';
   let editConflict = false;
   const update = current => {
     if (upload && !editorIsCurrent()) return null;
@@ -938,35 +1078,54 @@ $('#recipe-form').addEventListener('submit',async event => {
   const saved = await persist(update);
   if (generation !== libraryGeneration) return;
   if (upload && !editorIsCurrent()) {
-    saveButton.disabled = false;
+    restoreSave();
     if (saved) render();
     return;
   }
-  if (saved) { formDirty=false;$('#editor-dialog').close(); state.collection = recipe.shelf==='trial'?'trial':'all'; state.query = ''; $('#search').value = ''; resetFilters(); state.sort = 'newest'; $('#sort').value = 'newest'; render(); toast(existing ? 'Изменения сохранены' : 'Рецепт добавлен в вашу книгу'); }
+  if (saved) { formDirty=false;$('#editor-dialog').close(); state.collection = recipe.shelf==='trial'?'trial':'all'; state.query = ''; $('#search').value = ''; resetFilters(); state.sort = 'newest'; $('#sort').value = 'newest'; render(); toast(existing ? 'Изменения сохранены' : recipe.shelf === 'trial' ? 'Сохранено в «Блюда на пробу»' : 'Рецепт добавлен в вашу книгу'); }
   else if (editConflict) showConflict();
   else $('#form-error').textContent = lastSaveError || (isCloudMode() ? 'Рецепт не сохранён. Проверьте интернет и попробуйте ещё раз.' : 'Рецепт не сохранён. Проверьте соединение с Mac и попробуйте ещё раз.');
-  saveButton.disabled = false;
+  restoreSave();
 });
-$('#choose-image').addEventListener('click',() => $('#image-upload').click());
-$('#image-upload').addEventListener('change',async event => {
-  const file = event.target.files[0]; if (!file) return;
+async function handleRecipeImageFile(file) {
+  if (!file) return;
   $('#photo-error').textContent = '';
-  if (!photoMime.has(file.type) || file.size > 15 * 1024 * 1024) { $('#photo-error').textContent = 'Выберите JPG, PNG или WebP размером до 15 МБ'; event.target.value = ''; return; }
-  const revision = ++imageRevision;
+  if (!photoMime.has(file.type) || file.size > 15 * 1024 * 1024) { $('#photo-error').textContent = 'Выберите JPG, PNG или WebP размером до 15 МБ'; return; }
+  const rev = ++imageRevision;
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1,1000 / Math.max(bitmap.width,bitmap.height));
     const canvas = document.createElement('canvas'); canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
     const context = canvas.getContext('2d'); context.fillStyle = '#ffffff'; context.fillRect(0,0,canvas.width,canvas.height);
     context.drawImage(bitmap,0,0,canvas.width,canvas.height); bitmap.close();
-    if (revision !== imageRevision || !$('#editor-dialog').open) return;
+    if (rev !== imageRevision || !$('#editor-dialog').open) return;
     draftImage = canvas.toDataURL('image/jpeg',.8);
     draftUpload = authState.photosEnabled ? {id: crypto.randomUUID()} : null;
-    formDirty=true;updateImagePreview();announce('Фотография добавлена');
-  } catch { if (revision === imageRevision && $('#editor-dialog').open) $('#photo-error').textContent = 'Не удалось открыть изображение'; }
+    formDirty=true;updateImagePreview();syncEditorControls();announce('Фотография добавлена');
+  } catch { if (rev === imageRevision && $('#editor-dialog').open) $('#photo-error').textContent = 'Не удалось открыть изображение'; }
+}
+$('#choose-image').addEventListener('click',() => $('#image-upload').click());
+$('#choose-image').addEventListener('dragover',event => { event.preventDefault(); event.currentTarget.classList.add('is-dragover'); });
+$('#choose-image').addEventListener('dragleave',event => { event.currentTarget.classList.remove('is-dragover'); });
+$('#choose-image').addEventListener('drop',async event => {
+  event.preventDefault();
+  event.currentTarget.classList.remove('is-dragover');
+  const file = event.dataTransfer?.files?.[0];
+  if (file) await handleRecipeImageFile(file);
+});
+$('#editor-dialog').addEventListener('paste',async event => {
+  if (!$('#editor-dialog').open) return;
+  const item = [...(event.clipboardData?.items || [])].find(i => i.kind === 'file' && photoMime.has(i.type));
+  if (!item) return;
+  event.preventDefault();
+  await handleRecipeImageFile(item.getAsFile());
+});
+$('#image-upload').addEventListener('change',async event => {
+  const file = event.target.files[0]; if (!file) return;
+  try { await handleRecipeImageFile(file); }
   finally { if (event.target.files[0] === file) event.target.value = ''; }
 });
-$('#remove-image').addEventListener('click',() => { imageRevision++;formDirty=true;draftImage = '';draftUpload = null; $('#image-upload').value = ''; updateImagePreview();$('#photo-error').textContent='';$('#choose-image').focus();announce('Фотография удалена'); });
+$('#remove-image').addEventListener('click',() => { imageRevision++;formDirty=true;draftImage = '';draftUpload = null; $('#image-upload').value = ''; updateImagePreview();syncEditorControls();$('#photo-error').textContent='';$('#choose-image').focus();announce('Фотография удалена'); });
 async function downloadPhoto(image, generation) {
   if (generation !== libraryGeneration) throw new Error('Сеанс завершён.');
   const response = await fetch(photoPath(image),{cache:'no-store',signal:photoRequests.signal,redirect:'error'});
@@ -1037,13 +1196,114 @@ $('#logout').addEventListener('click',async()=>{
   } catch(error) { if (generation === libraryGeneration) toast(error.message); }
   finally { if (generation === libraryGeneration) button.disabled = false; }
 });
-$('#recipe-form').addEventListener('input',()=>formDirty=true);
-$('#recipe-form').addEventListener('change',()=>formDirty=true);
+$('#recipe-form').addEventListener('input',event => {
+  formDirty = true;
+  if (event.target.matches('.step-text')) autoResizeStep(event.target);
+  syncEditorControls();
+});
+$('#recipe-form').addEventListener('change',() => { formDirty = true; syncEditorControls(); });
+$('#editor-dialog').addEventListener('keydown',event => {
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && $('#editor-dialog').open) {
+    event.preventDefault();
+    $('#recipe-form').requestSubmit();
+  }
+});
+$$('[data-shelf-choice]').forEach(btn => btn.addEventListener('click',() => {
+  editingShelf = btn.dataset.shelfChoice === 'trial' ? 'trial' : 'main';
+  formDirty = true;
+  syncEditorControls();
+}));
+$$('[data-meal-pill]').forEach(btn => btn.addEventListener('click',() => {
+  $('#recipe-form').elements.meal.value = btn.dataset.mealPill;
+  formDirty = true;
+  syncEditorControls();
+}));
+$$('[data-time-preset]').forEach(btn => btn.addEventListener('click',() => {
+  $('#recipe-form').elements.time.value = btn.dataset.timePreset;
+  formDirty = true;
+  syncEditorControls();
+}));
+$$('[data-editor-servings-delta]').forEach(btn => btn.addEventListener('click',() => {
+  const input = $('#recipe-form').elements.servings;
+  const cur = Number(input.value) || 1;
+  input.value = String(Math.min(100, Math.max(1, cur + Number(btn.dataset.editorServingsDelta))));
+  formDirty = true;
+  syncEditorControls();
+}));
+$('#toggle-paste-ingredients').addEventListener('click',() => {
+  const box = $('#paste-ingredients-box');
+  box.hidden = !box.hidden;
+  $('#toggle-paste-ingredients').setAttribute('aria-expanded', String(!box.hidden));
+  if (!box.hidden) $('#paste-ingredients-text').focus();
+});
+$('#cancel-paste-ingredients').addEventListener('click',() => {
+  $('#paste-ingredients-box').hidden = true;
+  $('#toggle-paste-ingredients').setAttribute('aria-expanded', 'false');
+});
+$('#apply-paste-ingredients').addEventListener('click',() => {
+  const items = parseIngredientsText($('#paste-ingredients-text').value);
+  if (!items.length) { toast('Сначала вставьте хотя бы одну строку'); return; }
+  // Replace single empty starter row cleanly instead of leaving it blank on top
+  const rows = $$('.ingredient-row');
+  if (rows.length === 1 && !$('.ingredient-name',rows[0]).value.trim() && !$('.ingredient-amount',rows[0]).value) {
+    rows[0].remove();
+  }
+  items.forEach(addIngredientRow);
+  $('#paste-ingredients-text').value = '';
+  $('#paste-ingredients-box').hidden = true;
+  $('#toggle-paste-ingredients').setAttribute('aria-expanded', 'false');
+  formDirty = true;
+  syncEditorControls();
+  toast(`Добавлено ингредиентов: ${items.length}`);
+});
+$('#toggle-paste-steps').addEventListener('click',() => {
+  const box = $('#paste-steps-box');
+  box.hidden = !box.hidden;
+  $('#toggle-paste-steps').setAttribute('aria-expanded', String(!box.hidden));
+  if (!box.hidden) $('#paste-steps-text').focus();
+});
+$('#cancel-paste-steps').addEventListener('click',() => {
+  $('#paste-steps-box').hidden = true;
+  $('#toggle-paste-steps').setAttribute('aria-expanded', 'false');
+});
+$('#apply-paste-steps').addEventListener('click',() => {
+  const parsed = parseStepsText($('#paste-steps-text').value);
+  if (!parsed.length) { toast('Сначала вставьте текст шагов'); return; }
+  const rows = $$('.step-row');
+  if (rows.length === 1 && !$('.step-text',rows[0]).value.trim()) rows[0].remove();
+  parsed.forEach(addStep);
+  $('#paste-steps-text').value = '';
+  $('#paste-steps-box').hidden = true;
+  $('#toggle-paste-steps').setAttribute('aria-expanded', 'false');
+  formDirty = true;
+  syncEditorControls();
+  toast(`Добавлено шагов: ${parsed.length}`);
+});
 $('#save-copy').addEventListener('click',()=>{editingId=null;editingSnapshot=null;$('#recipe-form').requestSubmit();});
-$('#add-step').addEventListener('click',()=>{addStep();formDirty=true;$$('.step-text').at(-1).focus();});
-$('#step-rows').addEventListener('click',event=>{const button=event.target.closest('[data-step-action]');if(!button)return;const row=button.closest('.step-row');if(button.dataset.stepAction==='delete'&&$$('.step-row').length>1)row.remove();if(button.dataset.stepAction==='up'&&row.previousElementSibling)row.previousElementSibling.before(row);if(button.dataset.stepAction==='down'&&row.nextElementSibling)row.nextElementSibling.after(row);renumberSteps();formDirty=true;});
-$('#ingredient-rows').addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.matches('input,select')){event.preventDefault();addIngredientRow();formDirty=true;$$('.ingredient-name').at(-1).focus();}});
-$$('[data-editor-section]').forEach(button=>button.addEventListener('click',()=>{document.getElementById(button.dataset.editorSection).scrollIntoView({behavior:'smooth',block:'start'});}));
+$('#add-step').addEventListener('click',()=>{addStep();formDirty=true;syncEditorControls();$$('.step-text').at(-1).focus();});
+$('#step-rows').addEventListener('click',event=>{const button=event.target.closest('[data-step-action]');if(!button)return;const row=button.closest('.step-row');if(button.dataset.stepAction==='delete'&&$$('.step-row').length>1)row.remove();if(button.dataset.stepAction==='up'&&row.previousElementSibling)row.previousElementSibling.before(row);if(button.dataset.stepAction==='down'&&row.nextElementSibling)row.nextElementSibling.after(row);renumberSteps();formDirty=true;syncEditorControls();});
+$('#ingredient-rows').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.metaKey&&!event.ctrlKey&&event.target.matches('input,select')){event.preventDefault();addIngredientRow();formDirty=true;syncEditorControls();$$('.ingredient-name').at(-1).focus();}});
+$$('[data-editor-section]').forEach(button=>button.addEventListener('click',()=>{
+  const target=document.getElementById(button.dataset.editorSection);
+  const layout=$('.editor-layout');
+  if(target&&layout){
+    const layoutTop=layout.getBoundingClientRect().top;
+    const targetTop=target.getBoundingClientRect().top;
+    layout.scrollTo({top:Math.max(0,layout.scrollTop+(targetTop-layoutTop)-14),behavior:'smooth'});
+  }
+  $$('[data-editor-section]').forEach(b=>b.classList.toggle('is-active',b===button));
+}));
+$('.editor-layout')?.addEventListener('scroll',()=>{
+  const layout=$('.editor-layout');
+  const layoutTop=layout.getBoundingClientRect().top;
+  const ids=['recipe-basics','recipe-ingredients','recipe-steps','recipe-settings'];
+  let activeId=ids[0];
+  for(const id of ids){
+    const el=document.getElementById(id);
+    if(el&&el.getBoundingClientRect().top-layoutTop<=90)activeId=id;
+  }
+  $$('[data-editor-section]').forEach(b=>b.classList.toggle('is-active',b.dataset.editorSection===activeId));
+},{passive:true});
 window.addEventListener('beforeunload',event=>{if(formDirty&&$('#editor-dialog').open){event.preventDefault();event.returnValue='';}});
 async function importRecipes(incoming,migration=false) {
   if(!Array.isArray(incoming)||incoming.length>10000||incoming.some(r=>!r||typeof r.id!=='string'||typeof r.title!=='string'||!Array.isArray(r.ingredients)||typeof r.instructions!=='string'||photoPath(r.image))){toast('В файле нет подходящих рецептов. Выберите копию, скачанную из «Крошки».');return;}
